@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HCC UTDI — Portal Pembangunan & Pengembangan Aplikasi Komunitas</title>
+<meta name="description" content="Dokumentasi komprehensif pembangunan web & aplikasi Himpunan Mahasiswa UTDI Computer Club (HCC) mencakup PRD, Workflow, Setup GitHub, Arsitektur Sistem, dan Design Tokens.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Karla:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({ startOnLoad: true, theme: 'neutral' });</script>
+
+<style>
+/* Konsisten dengan hcc-style-guide.html & pembagian-role-hcc.html (Single Theme Latar Putih) */
+:root {
+  --paper: #ffffff;
+  --mist: #f4f6fa;
+  --mist-alt: #f7f9fc;
+  --line: #dce3ed;
+  --line-soft: #eaeff6;
+  --slate: #3d5876;
+  --muted: #7488a3;
+  --ink: #001f3f;
+  --sun: #ffe866;
+  --sun-deep: #e8cf3f;
+  --sun-border: #c9a800;
+  --rail: rgba(0, 31, 63, .06);
+  --shadow: 0 1px 2px rgba(0, 31, 63, .06), 0 12px 32px -18px rgba(0, 31, 63, .25);
+  --ff-display: "Bricolage Grotesque", "Trebuchet MS", system-ui, sans-serif;
+  --ff-body: "Karla", "Segoe UI", system-ui, sans-serif;
+  --ff-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-full: 999px;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--ff-body);
+  font-size: 16px;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Shell & Sticky Rail Navigation */
+.shell {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px 96px;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 52px;
+  align-items: start;
+}
+
+nav.rail {
+  position: sticky;
+  top: 28px;
+  padding-top: 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.8125rem;
+}
+
+nav.rail .rail-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--ff-display);
+  font-weight: 800;
+  font-size: 1.25rem;
+  color: var(--ink);
+  text-decoration: none;
+  margin-bottom: 16px;
+  padding-left: 4px;
+}
+
+nav.rail .rail-brand span {
+  background: var(--ink);
+  color: var(--sun);
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 0.9rem;
+}
+
+nav.rail .rail-label {
+  font-family: var(--ff-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--slate);
+  margin: 12px 0 6px 4px;
+}
+
+nav.rail a {
+  color: var(--slate);
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border-left: 3px solid transparent;
+  transition: background 0.18s, color 0.18s, border-color 0.18s;
+  font-weight: 500;
+}
+
+nav.rail a:hover {
+  background: var(--rail);
+  color: var(--ink);
+  border-left-color: var(--sun);
+}
+
+nav.rail a.active {
+  background: var(--mist);
+  color: var(--ink);
+  border-left-color: var(--ink);
+  font-weight: 700;
+}
+
+main { min-width: 0; padding-top: 40px; }
+
+/* Typography */
+h1, h2, h3, h4, h5 { font-family: var(--ff-display); text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.3rem, 5.2vw, 3.6rem); font-weight: 800; line-height: 1.05; letter-spacing: -0.035em; }
+h2 { font-size: clamp(1.8rem, 3.2vw, 2.3rem); font-weight: 800; line-height: 1.15; letter-spacing: -0.025em; }
+h3 { font-size: 1.45rem; font-weight: 600; line-height: 1.25; letter-spacing: -0.015em; }
+h4 { font-size: 1.125rem; font-weight: 600; line-height: 1.35; }
+p { margin: 0; }
+.lead { font-size: 1.1875rem; line-height: 1.65; color: var(--slate); max-width: 65ch; }
+.prose { max-width: 65ch; color: var(--slate); }
+
+/* Section Rhythm */
+section { padding-top: 72px; scroll-margin-top: 24px; }
+.sec-head { display: flex; flex-direction: column; gap: 8px; margin-bottom: 32px; max-width: 68ch; }
+.eyebrow {
+  font-family: var(--ff-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.eyebrow::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+/* Masthead Header */
+header.masthead { padding-top: 10px; }
+.top-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--ff-mono);
+  font-size: 0.75rem;
+  background: var(--mist);
+  border: 1px solid var(--line);
+  padding: 6px 14px;
+  border-radius: var(--r-full);
+  color: var(--slate);
+  margin-bottom: 24px;
+}
+.top-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: #14764e; }
+.masthead h1 { margin-bottom: 18px; color: var(--ink); }
+.meta-pills { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; font-family: var(--ff-mono); font-size: 0.75rem; }
+.meta-pills span { border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; color: var(--slate); background: var(--paper); }
+.meta-pills span.highlight { background: var(--sun); border-color: var(--sun); color: var(--ink); font-weight: 600; }
+.hero-strip {
+  display: grid;
+  grid-template-columns: 6fr 3fr 1fr;
+  height: 12px;
+  border-radius: var(--r-full);
+  overflow: hidden;
+  margin-top: 36px;
+  border: 1px solid var(--line);
+}
+.hero-strip i { display: block; }
+
+/* Cards & Containers */
+.card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+.card {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 24px 26px;
+  background: var(--mist);
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.card.white { background: var(--paper); }
+.card h4 { color: var(--ink); margin-bottom: 2px; }
+.card p { font-size: 0.9375rem; color: var(--slate); }
+
+/* Tables */
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--paper); margin-top: 16px; }
+table { border-collapse: collapse; width: 100%; min-width: 600px; font-size: 0.9375rem; }
+th, td { text-align: left; padding: 14px 18px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+tbody tr:last-child td { border-bottom: 0; }
+th {
+  font-family: var(--ff-body);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--slate);
+  background: var(--mist);
+  border-bottom: 1px solid var(--line);
+}
+code, .mono { font-family: var(--ff-mono); font-size: 0.8125rem; }
+
+/* Badges & Tags */
+.tag {
+  display: inline-block;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: var(--r-sm);
+  white-space: nowrap;
+}
+.tag.navy { background: var(--ink); color: #ffffff; }
+.tag.sun { background: var(--sun); color: var(--ink); }
+.tag.slate { background: var(--mist); color: var(--slate); border: 1px solid var(--line); }
+.tag.ok { background: rgba(31, 138, 95, 0.14); color: #14764e; }
+
+/* Workflow Steps */
+.flow-stepper { display: flex; flex-direction: column; gap: 16px; }
+.flow-step {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 20px 24px;
+  background: var(--paper);
+}
+.flow-step .num {
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--sun);
+  font-family: var(--ff-display);
+  font-weight: 800;
+  font-size: 1.1rem;
+  display: flex; align-items: center; justify-content: center;
+}
+.flow-step .content h4 { margin-bottom: 4px; }
+.flow-step .content p { font-size: 0.9375rem; color: var(--slate); }
+
+/* Code / Architecture Box */
+.arch-box {
+  background: var(--ink);
+  color: #ffffff;
+  border-radius: var(--r-lg);
+  padding: 26px 28px;
+  font-family: var(--ff-mono);
+  font-size: 0.875rem;
+  line-height: 1.65;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+}
+.arch-box .highlight { color: var(--sun); font-weight: 600; }
+.arch-box .comment { color: #8fa0b8; }
+
+/* Buttons & Links */
+.btn-group { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+.btn {
+  font-family: var(--ff-body);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  padding: 11px 22px;
+  border-radius: var(--r-md);
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: transform 0.15s, filter 0.15s;
+}
+.btn:hover { transform: translateY(-1px); filter: brightness(1.03); }
+.btn-primary { background: var(--sun); color: var(--ink); }
+.btn-secondary { background: var(--paper); color: var(--ink); border-color: var(--line); }
+
+footer {
+  margin-top: 96px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+  font-family: var(--ff-mono);
+  font-size: 0.75rem;
+  color: var(--slate);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+@media (max-width: 860px) {
+  .shell { grid-template-columns: 1fr; gap: 0; padding: 0 20px 72px; }
+  nav.rail {
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-top: 24px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 18px;
+  }
+  nav.rail .rail-label, nav.rail .rail-brand { display: none; }
+  main { padding-top: 20px; }
+}
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <!-- Sticky Rail Navigation -->
+  <nav class="rail" aria-label="Navigasi Dokumentasi">
+    <a href="#top" class="rail-brand">HC<span>C</span> UTDI</a>
+    <p class="rail-label">Dokumentasi</p>
+    <a href="#prd">01. PRD & Vision</a>
+    <a href="#workflow">02. Workflow Tim</a>
+    <a href="#github">03. GitHub Setup</a>
+    <a href="#architecture">04. Sistem Arsitektur</a>
+    <a href="#tokens">05. Design Tokens</a>
+    <a href="#quicklinks">06. Berkas Terkait</a>
+  </nav>
+
+  <main id="top">
+    <!-- Header Masthead -->
+    <header class="masthead">
+      <div class="top-badge">
+        <span class="dot"></span> Update Resmi Web hccutdi.web.id — Status: Fase 0 (Perencanaan)
+      </div>
+      <h1>Pengembangan & Renewal Web HCC UTDI</h1>
+      <p class="lead">Pusat dokumentasi arsitektur, PRD, workflow pengurus, dan standar teknis dalam membangun portal resmi Himpunan Mahasiswa UTDI Computer Club (HCC).</p>
+      
+      <div class="meta-pills">
+        <span class="highlight">Target Rilis: Q3 2026</span>
+        <span>Domain: hccutdi.web.id</span>
+        <span>Tim: 10 Kolaborator</span>
+        <span>Standard: Single Light Theme (#FFFFFF)</span>
+      </div>
+
+      <div class="hero-strip" aria-hidden="true">
+        <i style="background:#ffffff"></i>
+        <i style="background:#001f3f"></i>
+        <i style="background:#ffe866"></i>
+      </div>
+    </header>
+
+    <!-- SECTION 1: PRD & VISION -->
+    <section id="prd">
+      <div class="sec-head">
+        <p class="eyebrow">01 · Product Requirement Document (PRD)</p>
+        <h2>Visi & Spesifikasi Produk</h2>
+        <p class="prose">Web hccutdi.web.id berfungsi sebagai pusat informasi publik sekaligus portal internal anggota untuk kegiatan komunitas computer club di UTDI.</p>
+      </div>
+
+      <div class="card-grid">
+        <div class="card">
+          <span class="tag sun">Tujuan Utama</span>
+          <h4>Portal Informasi & Keanggotaan</h4>
+          <p>Menyajikan profil organisasi, jadwal Open Recruitment, pendaftaran acara, absensi digital presensi acara, serta arsip kegiatan anggota HCC UTDI secara terpusat.</p>
+        </div>
+        <div class="card">
+          <span class="tag navy">Target Pengguna</span>
+          <h4>Mahasiswa UTDI & Publik</h4>
+          <p>Pengunjung umum (calon anggota & mitra) yang ingin mengenal HCC, serta anggota aktif yang mengakses dashboard internal presensi dan modul kegiatan.</p>
+        </div>
+        <div class="card">
+          <span class="tag slate">Fitur Inti MVP</span>
+          <h4>Modul Fitur Utama</h4>
+          <p>Landing Page interaktif, Auth & Member Profile, System Presensi QR/OTP, Event & Class Catalog, serta Pengumuman Resmi Komunitas.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: WORKFLOW TIM -->
+    <section id="workflow">
+      <div class="sec-head">
+        <p class="eyebrow">02 · Workflow & Alur Kerja</p>
+        <h2>Alur Kolaborasi 5 Fase</h2>
+        <p class="prose">Setiap divisi (UI/UX, Frontend, Backend) bekerja dalam urutan serah-terima tanpa saling mengunci (decoupled workflow).</p>
+      </div>
+
+      <div class="flow-stepper">
+        <div class="flow-step">
+          <div class="num">0</div>
+          <div class="content">
+            <h4>Fase 0 — Sepakat & Rencana (1 Minggu)</h4>
+            <p>UI/UX menyusun user flow & wireframe. Backend merancang skema DB & mempublikasikan dokumen Kontrak API awal. Frontend mempersiapkan repositori & stack dasar.</p>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="num">1</div>
+          <div class="content">
+            <h4>Fase 1 — Fondasi & Design System (2 Minggu)</h4>
+            <p>UI/UX menyelesaikan Design System Figma (mengacu `Value.tokens.json`). Frontend membangun komponen UI dasar. Backend merilis API Auth & User Management di environment Staging.</p>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="num">2</div>
+          <div class="content">
+            <h4>Fase 2 — Pengembangan Fitur Inti (3 Minggu)</h4>
+            <p>Frontend mengintegrasikan endpoint fitur event, presensi, dan profil anggota menggunakan mock data yang telah disetujui, lalu menyambungkan ke API Staging Backend.</p>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="num">3</div>
+          <div class="content">
+            <h4>Fase 3 — Refinement & Integrasi Penuh (2 Minggu)</h4>
+            <p>Backend mengaktifkan notifikasi email/WA dan modul upload. Frontend merapikan aspek responsif layar 360px+ dan aspek aksesibilitas. UI/UX melakukan visual QA.</p>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="num">4</div>
+          <div class="content">
+            <h4>Fase 4 — Testing & Rilis Produksi (1 Minggu)</h4>
+            <p>Uji coba throttling 3G, audit keamanan environment secret, backup database, dan deployment final ke domain <code>hccutdi.web.id</code>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: GITHUB SETUP -->
+    <section id="github">
+      <div class="sec-head">
+        <p class="eyebrow">03 · Setup & Standar Repositori GitHub</p>
+        <h2>Aturan Branching & Keamanan</h2>
+        <p class="prose">Repositori terpusat pada Organisasi GitHub HCC dengan perlindungan branch utama dan kewajiban verifikasi.</p>
+      </div>
+
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Cabang (Branch)</th>
+              <th>Fungsi & Aturan</th>
+              <th>Proteksi & Akses</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>main</code></td>
+              <td>Kode produksi stabil yang tayang di <code>hccutdi.web.id</code>.</td>
+              <td><span class="tag ok">Protected</span> — Dilarang push langsung. Minimal 1 PR Review.</td>
+            </tr>
+            <tr>
+              <td><code>staging</code></td>
+              <td>Cabang integrasi untuk pengujian sebelum rilis resmi.</td>
+              <td><span class="tag slate">Staging Auto-deploy</span> — Digunakan FE/BE untuk testing interaktif.</td>
+            </tr>
+            <tr>
+              <td><code>feat/*</code> / <code>fix/*</code></td>
+              <td>Cabang pengerjaan fitur individual (misal: <code>feat/presensi-qr</code>).</td>
+              <td>Dibuat oleh anggota tim sesuai tugas PIC masing-masing.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="btn-group">
+        <a href="pembagian-role-hcc.html" class="btn btn-primary">Lihat Pembagian Role Tim (10 Anggota) →</a>
+        <a href="STYLE.md" class="btn btn-secondary">Buka Dokumen STYLE.md</a>
+      </div>
+    </section>
+
+    <!-- SECTION 4: SYSTEM ARCHITECTURE -->
+    <section id="architecture">
+      <div class="sec-head">
+        <p class="eyebrow">04 · Arsitektur Sistem</p>
+        <h2>Diagram Arsitektur Decoupled</h2>
+        <p class="prose">Pemisahan peran secara tegas antara antarmuka pengguna (Frontend), layanan data (Backend API Gateway), dan tempat penyimpanan data (Database & Storage).</p>
+      </div>
+
+      <!-- Mermaid Interactive Visual Flowchart Diagram -->
+      <div class="tablewrap" style="padding: 24px; text-align: center; background: var(--paper);">
+        <pre class="mermaid">
+flowchart TD
+    classDef client fill:#FFE866,stroke:#001F3F,stroke-width:2px,color:#001F3F,font-weight:bold;
+    classDef fe fill:#F4F6FA,stroke:#001F3F,stroke-width:2px,color:#001F3F;
+    classDef be fill:#001F3F,stroke:#001F3F,stroke-width:2px,color:#FFFFFF;
+    classDef data fill:#FFFFFF,stroke:#DCE3ED,stroke-width:2px,color:#3D5876;
+
+    A["📱 Perangkat Mahasiswa / User Browser"]:::client
+    B["💻 Frontend Web App (Next.js / Vite SPA)"]:::fe
+    C["⚡ Backend API Gateway (Node.js Service)"]:::be
+    D[("🗄️ PostgreSQL Database\nData Anggota & Event")]:::data
+    E[("📦 Object Storage R2/S3\nFoto & Bukti Presensi")]:::data
+    F["📧 Notification Service\nEmail & WA Gateway"]:::data
+
+    A -->|"HTTPS / JSON"| B
+    B -->|"JWT Bearer Auth / REST API"| C
+    C -->|"SQL Queries"| D
+    C -->|"S3 Upload SDK"| E
+    C -->|"Webhook / API Trigger"| F
+        </pre>
+      </div>
+
+      <!-- Detail Component Cards -->
+      <div class="card-grid" style="margin-top: 20px;">
+        <div class="card white">
+          <span class="tag sun">Client Layer</span>
+          <h4>Frontend Web (SPA / SSR)</h4>
+          <p>Dibuat dengan Next.js / Vite. Bertanggung jawab atas render antarmuka responsif, state management, serta pengiriman JWT Token pada setiap permintaan API.</p>
+        </div>
+        <div class="card white">
+          <span class="tag navy">Server Layer</span>
+          <h4>Backend REST API Service</h4>
+          <p>Layanan Node.js mandiri yang menangani autentikasi JWT, otorisasi role, enkripsi password, serta validasi input di sisi server secara ketat.</p>
+        </div>
+        <div class="card white">
+          <span class="tag slate">Data & Storage</span>
+          <h4>Database & Media Storage</h4>
+          <p>PostgreSQL sebagai single source of truth data terstruktur (relasi mahasiswa & presensi), serta Object Storage (Cloudflare R2/S3) untuk file media.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: DESIGN TOKENS -->
+    <section id="tokens">
+      <div class="sec-head">
+        <p class="eyebrow">05 · Tokens & Identitas Visual</p>
+        <h2>Standar Token Terintegrasi</h2>
+        <p class="prose">Setiap warna dan nilai spacing diambil dari file <code>Value.tokens.json</code> untuk menjamin konsistensi antara Figma dan Kode.</p>
+      </div>
+
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Token Name</th>
+              <th>Hex / Value</th>
+              <th>Peran Utama</th>
+              <th>Pratinjau Visual</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>color.navy</code></td>
+              <td><code>#001F3F</code></td>
+              <td>Teks utama, header, logo solid, section gelap</td>
+              <td><span style="display:inline-block;width:24px;height:16px;background:#001F3F;border-radius:4px;"></span></td>
+            </tr>
+            <tr>
+              <td><code>color.paper</code></td>
+              <td><code>#FFFFFF</code></td>
+              <td>Latar belakang utama seluruh halaman web</td>
+              <td><span style="display:inline-block;width:24px;height:16px;background:#FFFFFF;border:1px solid #dce3ed;border-radius:4px;"></span></td>
+            </tr>
+            <tr>
+              <td><code>color.sun</code></td>
+              <td><code>#FFE866</code></td>
+              <td>Aksen tombol utama, badge, highlight kata penting</td>
+              <td><span style="display:inline-block;width:24px;height:16px;background:#FFE866;border-radius:4px;"></span></td>
+            </tr>
+            <tr>
+              <td><code>color.mist</code></td>
+              <td><code>#F4F6FA</code></td>
+              <td>Latar belakang kartu, header tabel, panel pendukung</td>
+              <td><span style="display:inline-block;width:24px;height:16px;background:#F4F6FA;border:1px solid #dce3ed;border-radius:4px;"></span></td>
+            </tr>
+            <tr>
+              <td><code>color.line</code></td>
+              <td><code>#DCE3ED</code></td>
+              <td>Border kartu, pemisah kolom, pembatas baris</td>
+              <td><span style="display:inline-block;width:24px;height:16px;background:#DCE3ED;border-radius:4px;"></span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION 6: QUICK LINKS / BERKAS -->
+    <section id="quicklinks">
+      <div class="sec-head">
+        <p class="eyebrow">06 · Berkas Terkait</p>
+        <h2>Akses Langsung Berkas Proyek</h2>
+        <p class="prose">Seluruh dokumen standar dan spesifikasi visual dapat diakses langsung oleh pengurus dan pengembang tim HCC UTDI.</p>
+      </div>
+
+      <div class="card-grid">
+        <a href="hcc-style-guide.html" class="card white" style="text-decoration:none;">
+          <span class="tag sun">Style Guide HTML</span>
+          <h4>Panduan Warna & Tipografi →</h4>
+          <p>Katalog spesimen visual HCC lengkap dengan rasio kontras WCAG AAA dan contoh komponen.</p>
+        </a>
+
+        <a href="pembagian-role-hcc.html" class="card white" style="text-decoration:none;">
+          <span class="tag navy">Pembagian Role HTML</span>
+          <h4>Matriks Role & Responsibilitas →</h4>
+          <p>Tugas eksplisit 10 anggota tim, kriteria Definition of Done, serta batas wilayah keputusan.</p>
+        </a>
+
+        <a href="Value.tokens.json" class="card white" style="text-decoration:none;">
+          <span class="tag slate">JSON Tokens</span>
+          <h4>Value.tokens.json →</h4>
+          <p>File token desain terstruktur untuk diimpor langsung ke Figma Variable dan CSS Variables.</p>
+        </a>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+      <span>HCC UTDI Portal Pembangunan v1.0</span>
+      <span>Himpunan Mahasiswa UTDI Computer Club</span>
+      <span>Domain Resmi: hccutdi.web.id</span>
+    </footer>
+  </main>
+</div>
+
+</body>
+</html>

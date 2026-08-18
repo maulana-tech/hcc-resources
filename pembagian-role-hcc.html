@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pembagian Role App HCC</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Karla:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+
+<style>
+/* Dokumen ini sengaja satu tema: latar putih, sesuai permintaan.
+   Semua warna ditulis eksplisit supaya tidak ikut tema host. */
+:root{
+  --paper:#ffffff;
+  --mist:#f7f9fc;
+  --line:#dce3ed;
+  --line-soft:#eaeff6;
+  --slate:#3d5876;
+  --muted:#7488a3;
+  --ink:#001f3f;
+  --sun:#ffe866;
+  --sun-deep:#c9a800;
+  --ux:#e0a800;
+  --fe:#001f3f;
+  --be:#3d5876;
+  --ff-display:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;
+  --ff-body:"Karla","Segoe UI",system-ui,sans-serif;
+  --ff-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--ff-body);
+  font-size:16px;
+  line-height:1.7;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:880px; margin:0 auto; padding:0 24px 96px}
+
+h1,h2,h3,h4{font-family:var(--ff-display); text-wrap:balance; margin:0}
+h1{font-size:clamp(2.2rem,5vw,3.1rem); font-weight:800; line-height:1.05; letter-spacing:-.032em}
+h2{font-size:clamp(1.6rem,3vw,2.05rem); font-weight:800; line-height:1.15; letter-spacing:-.022em}
+h3{font-size:1.3rem; font-weight:600; line-height:1.25; letter-spacing:-.012em}
+h4{font-size:1.0625rem; font-weight:600; line-height:1.4}
+p{margin:0; max-width:68ch}
+a{color:var(--ink)}
+
+/* --- masthead --- */
+header.doc{padding:56px 0 0}
+.tagline{
+  font-family:var(--ff-mono); font-size:.6875rem; letter-spacing:.16em;
+  text-transform:uppercase; color:var(--muted); margin-bottom:20px;
+}
+header.doc h1{margin-bottom:16px}
+.sub{font-size:1.125rem; color:var(--slate); max-width:62ch}
+.meta{
+  display:flex; flex-wrap:wrap; gap:8px 10px; margin-top:26px;
+  font-family:var(--ff-mono); font-size:.75rem;
+}
+.meta span{
+  border:1px solid var(--line); border-radius:7px; padding:5px 11px; color:var(--slate);
+}
+.meta span.hl{background:var(--sun); border-color:var(--sun); color:var(--ink); font-weight:500}
+.assume{
+  margin-top:30px; padding:18px 22px 20px;
+  background:var(--mist); border:1px solid var(--line); border-left:3px solid var(--sun-deep);
+  border-radius:4px 12px 12px 4px;
+}
+.assume strong{display:block; font-size:.75rem; letter-spacing:.1em; text-transform:uppercase; color:var(--slate); margin-bottom:6px}
+.assume p{font-size:.9375rem; color:var(--slate)}
+
+/* --- sections --- */
+section{padding-top:64px; scroll-margin-top:20px}
+.sec-head{margin-bottom:26px}
+.kicker{
+  font-family:var(--ff-mono); font-size:.6875rem; letter-spacing:.15em;
+  text-transform:uppercase; color:var(--muted);
+  display:flex; align-items:center; gap:12px; margin-bottom:9px;
+}
+.kicker::after{content:""; flex:1; height:1px; background:var(--line-soft)}
+.sec-head p{margin-top:10px; color:var(--slate); font-size:.9375rem}
+
+/* --- tables --- */
+.tw{overflow-x:auto; border:1px solid var(--line); border-radius:12px; background:var(--paper)}
+table{border-collapse:collapse; width:100%; min-width:540px; font-size:.9375rem}
+th,td{text-align:left; padding:13px 18px; border-bottom:1px solid var(--line-soft); vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+thead th{
+  font-size:.6875rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
+  color:var(--slate); background:var(--mist); border-bottom:1px solid var(--line);
+}
+td small{display:block; color:var(--muted); font-size:.8125rem; margin-top:2px}
+.owner{
+  display:inline-block; font-family:var(--ff-mono); font-size:.75rem;
+  padding:3px 9px; border-radius:6px; background:var(--mist); border:1px solid var(--line);
+  white-space:nowrap;
+}
+.owner.ux{background:#fff6cc; border-color:#f0dd8a}
+.owner.fe{background:#e8eef7; border-color:#c9d8ec}
+.owner.be{background:#eef2f7; border-color:#d5dfec}
+
+/* --- role blocks --- */
+.role{
+  border:1px solid var(--line); border-radius:14px; overflow:hidden;
+  margin-bottom:20px; background:var(--paper);
+}
+.role > .bar{height:4px}
+.role .inner{padding:26px 28px 30px}
+.role .rolehead{display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; margin-bottom:6px}
+.role .num{font-family:var(--ff-mono); font-size:.75rem; color:var(--muted)}
+.role .intro{color:var(--slate); font-size:.9375rem; margin-bottom:24px}
+.cols{display:grid; grid-template-columns:1fr 1fr; gap:26px; margin-bottom:26px}
+.cols h4{font-size:.75rem; letter-spacing:.1em; text-transform:uppercase; font-family:var(--ff-body); font-weight:700; color:var(--slate); margin-bottom:11px}
+ul.tick{margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:9px}
+ul.tick li{font-size:.9375rem; padding-left:24px; position:relative; line-height:1.55}
+ul.tick li::before{position:absolute; left:0; top:0; font-family:var(--ff-mono); font-weight:500}
+ul.tick.yes li::before{content:"+"; color:var(--sun-deep)}
+ul.tick.no li::before{content:"−"; color:#b23434}
+.dod{border-top:1px solid var(--line-soft); padding-top:20px; display:grid; grid-template-columns:1fr 1fr; gap:26px}
+.dod h4{font-size:.75rem; letter-spacing:.1em; text-transform:uppercase; font-family:var(--ff-body); font-weight:700; color:var(--slate); margin-bottom:10px}
+.dod ul{margin:0; padding-left:18px; display:flex; flex-direction:column; gap:7px}
+.dod li{font-size:.875rem; color:var(--slate)}
+
+/* --- handoff --- */
+.flow{display:flex; flex-direction:column; gap:0}
+.step{display:grid; grid-template-columns:auto 1fr; gap:20px; align-items:start}
+.step .dot{
+  width:34px; height:34px; border-radius:50%; flex:none;
+  border:1.5px solid var(--line); background:var(--paper);
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--ff-mono); font-size:.75rem; color:var(--slate);
+  position:relative; z-index:1;
+}
+.step:not(:last-child) .dot::after{
+  content:""; position:absolute; top:34px; left:50%; width:1.5px; height:calc(100% + 22px);
+  background:var(--line); transform:translateX(-50%);
+}
+.step .txt{padding-bottom:22px}
+.step .txt strong{display:block; font-size:.9375rem; margin-bottom:2px}
+.step .txt span{font-size:.875rem; color:var(--slate)}
+.rulebox{
+  margin-top:26px; padding:20px 24px 22px;
+  background:var(--ink); color:#ffffff; border-radius:12px;
+}
+.rulebox strong{display:block; font-family:var(--ff-display); font-size:1.0625rem; margin-bottom:6px; color:var(--sun)}
+.rulebox p{font-size:.9375rem; color:#d3dfee; max-width:64ch}
+
+/* --- agreements --- */
+.cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:18px}
+.card{border:1px solid var(--line); border-radius:12px; padding:22px 24px 24px; background:var(--mist)}
+.card h4{margin-bottom:12px}
+.card ul{margin:0; padding-left:18px; display:flex; flex-direction:column; gap:8px}
+.card li{font-size:.9375rem; color:var(--slate)}
+.card.hard{background:var(--paper); border-color:var(--ink); border-width:1.5px}
+
+
+/* --- roster --- */
+.members{display:grid; grid-template-columns:repeat(auto-fill,minmax(232px,1fr)); gap:12px}
+.m{
+  display:flex; align-items:center; gap:13px;
+  border:1px solid var(--line); border-radius:12px;
+  padding:13px 15px; background:var(--paper);
+  transition:border-color .18s, box-shadow .18s;
+}
+.m:hover{border-color:var(--ink); box-shadow:0 6px 18px -12px rgba(0,31,63,.5)}
+.m .av{
+  width:38px; height:38px; flex:none; border-radius:50%;
+  background:var(--mist); border:1px solid var(--line);
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--ff-display); font-weight:600; font-size:.9375rem; color:var(--slate);
+}
+.m .who{min-width:0; display:flex; flex-direction:column}
+.m .who b{font-size:.9375rem; font-weight:700; line-height:1.3}
+.m .who a{
+  font-family:var(--ff-mono); font-size:.75rem; color:var(--slate);
+  text-decoration:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.m .who a:hover{color:var(--ink); text-decoration:underline}
+.m:focus-within{outline:2px solid var(--sun-deep); outline-offset:2px}
+.slot{
+  margin-top:3px; align-self:flex-start;
+  font-family:var(--ff-mono); font-size:.625rem; letter-spacing:.08em; text-transform:uppercase;
+  color:var(--muted); border:1px dashed var(--line); border-radius:5px; padding:1px 7px;
+}
+.checklist{
+  margin-top:22px; padding:20px 24px 22px;
+  border:1px solid var(--line); border-left:3px solid var(--ink);
+  border-radius:4px 12px 12px 4px; background:var(--mist);
+}
+.checklist h4{margin-bottom:12px; font-size:.75rem; letter-spacing:.1em; text-transform:uppercase; font-family:var(--ff-body); font-weight:700; color:var(--slate)}
+.checklist ul{margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:9px}
+.checklist li{font-size:.9375rem; color:var(--slate); padding-left:26px; position:relative}
+.checklist li::before{
+  content:""; position:absolute; left:0; top:.42em;
+  width:13px; height:13px; border:1.5px solid var(--muted); border-radius:3px;
+}
+
+footer{
+  margin-top:80px; padding-top:24px; border-top:1px solid var(--line);
+  font-family:var(--ff-mono); font-size:.75rem; color:var(--muted);
+  display:flex; flex-wrap:wrap; gap:8px 22px;
+}
+
+@media (max-width:720px){
+  .cols,.dod{grid-template-columns:1fr; gap:22px}
+  .role .inner{padding:22px 20px 26px}
+  .wrap{padding:0 18px 72px}
+}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header class="doc">
+    <p class="tagline">HCC · Dokumen Internal Tim</p>
+    <h1>Pembagian role: siapa mengerjakan apa</h1>
+    <p class="sub">Batas tanggung jawab UI/UX, Frontend, dan Backend selama pembangunan App HCC — termasuk wilayah abu-abu yang biasanya baru jadi masalah di minggu keempat.</p>
+    <div class="meta">
+      <span class="hl">Draf v0.1</span>
+      <span>18 Agustus 2026</span>
+      <span>Belum disetujui</span>
+    </div>
+    <div class="assume">
+      <strong>Asumsi scope</strong>
+      <p>Aplikasi komunitas HCC: profil anggota, event &amp; open recruitment, absensi kegiatan, dan pengumuman. Kalau scope-nya beda, ubah bagian ini dulu — sisa dokumen menyesuaikan sendiri.</p>
+    </div>
+  </header>
+
+  <section id="tim">
+    <div class="sec-head">
+      <p class="kicker">01 · Susunan</p>
+      <h2>Tiga role, tiga output</h2>
+      <p>Total sepuluh orang. Tidak ada yang bekerja sendirian di satu role — minimal berdua supaya ada yang me-review. Merangkap dua role boleh; memegang UI/UX, FE, dan BE untuk fitur yang sama tidak, karena tidak ada yang mengoreksi.</p>
+    </div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Role</th><th>Kuota</th><th>Fokus</th><th>Output yang dinilai</th></tr></thead>
+        <tbody>
+          <tr><td><span class="owner ux">UI/UX</span></td><td>3</td><td>Alur, wireframe, desain final, design system</td><td>File Figma siap-bangun + spec</td></tr>
+          <tr><td><span class="owner fe">Frontend</span></td><td>4</td><td>Semua yang dilihat dan disentuh user</td><td>Halaman jalan, terhubung API asli</td></tr>
+          <tr><td><span class="owner be">Backend</span></td><td>3</td><td>Data, auth, API, deploy</td><td>Endpoint stabil + dokumentasi</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="anggota">
+    <div class="sec-head">
+      <p class="kicker">02 · Anggota</p>
+      <h2>Sepuluh orang yang membangun</h2>
+      <p>Kolom role sengaja dikosongkan — diisi bersama saat kickoff, bukan ditunjuk sepihak. Klik nama pengguna untuk membuka profil GitHub-nya.</p>
+    </div>
+    <div class="members">
+        <div class="m">
+          <div class="av" aria-hidden="true">R</div>
+          <div class="who">
+            <b>Rama</b>
+            <a href="https://github.com/jnnsyah" target="_blank" rel="noopener">@jnnsyah</a>
+            <span class="slot">role belum diisi</span>
+          </div>
+        </div>
+        <div class="m">
+          <div class="av" aria-hidden="true">X</div>
+          <div class="who">
+            <b>Xavier</b>
+            <a href="https://github.com/christianxavierVibecode" target="_blank" rel="noopener">@christianxavierVibecode</a>
+            <span class="slot">role belum diisi</span>
+          </div>
+        </div>
+        <div class="m">
+          <div class="av" aria-hidden="true">A</div>
+          <div class="who">
+            <b>Akmal</b>
+            <a href="https://github.com/muhammadfadilakmalhafizzyf-lang" target="_blank" rel="noopener">@muhammadfadilakmalhafizzyf-lang</a>
+            <span class="slot">role belum diisi</span>
+          </div>
+        </div>
+        <div class="m">
+          <div class="av" aria-hidden="true">H</div>
+          <div class="who">
+            <b>Hidayah</b>
+            <a href="https://github.com/hitoforce" target="_blank" rel="noopener">@hitoforce</a>
+            <span class="slot">role belum diisi</span>
+          </div>
+        </div>
+        <div class="m">
+          <div class="av" aria-hidden="true">J</div>
+          <div class="who">
+            <b>Jepri</b>
+            <a href="https://github.com/Emzyjeppp" target="_blank" rel="noopener">@Emzyjeppp</a>
+            <span class="slot">role belum diisi</span>
+          </div>
+        </div>
+        <div class="m">
+          <div class="av" aria-hidden="true">I</div>
+          <div class="who">
+            <b>Indah</b>
+            <a href="https://github.com/Indah135" target="_blank" rel="noopener">@Indah135</a>
+            <span class="slot">role belum diisi</span>
+          </div>
+        </div>
+        <div class="m">
+          <div class="av" aria-hidden="true">S</div>
+          <div class="who">
+            <b>Sofia</b>
+            <a href="https://github.com/sofiyahauliah24-lab" target="_blank" rel="noopener">@sofiyahauliah24-lab</a>
+            <span class="slot">role belum diisi</span>
+          </div>
+        </div>
+        <div class="m">
+          <div class="av" aria-hidden="true">D</div>
+          <div class="who">
+            <b>Diyan</b>
+            <a href="https://github.com/diyantoro" target="_blank" rel="noopener">@diyantoro</a>
+            <span class="slot">role belum diisi</span>
+          </div>
+        </div>
+        <div class="m">
+          <div class="av" aria-hidden="true">M</div>
+          <div class="who">
+            <b>Melia</b>
+            <a href="https://github.com/MeliaFransiskaSung" target="_blank" rel="noopener">@MeliaFransiskaSung</a>
+            <span class="slot">role belum diisi</span>
+          </div>
+        </div>
+        <div class="m">
+          <div class="av" aria-hidden="true">P</div>
+          <div class="who">
+            <b>Piping</b>
+            <a href="https://github.com/finkyyy" target="_blank" rel="noopener">@finkyyy</a>
+            <span class="slot">role belum diisi</span>
+          </div>
+        </div>
+    </div>
+    <div class="checklist">
+      <h4>Sebelum fase 0 dimulai</h4>
+      <ul>
+        <li>Semua sudah diundang ke organisasi GitHub HCC — dan sudah menerima undangannya</li>
+        <li>Akses Figma dibagikan: UI/UX dapat edit, sisanya view dan comment</li>
+        <li>2FA GitHub aktif — wajib kalau repo menyimpan env produksi</li>
+        <li>Setiap orang menulis role-nya sendiri di daftar ini</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="role">
+    <div class="sec-head">
+      <p class="kicker">03 · Rincian per role</p>
+      <h2>Batas kerja masing-masing</h2>
+      <p>Kolom kanan sama pentingnya dengan kolom kiri. Sebagian besar gesekan tim datang dari orang yang mengerjakan hal di luar kolomnya dengan niat baik.</p>
+    </div>
+
+    <article class="role">
+      <div class="bar" style="background:#ffe866"></div>
+      <div class="inner">
+        <div class="rolehead"><span class="num">R-01</span><h3>UI/UX</h3></div>
+        <p class="intro">Memutuskan bentuk pengalaman sebelum satu baris kode ditulis. Mengacu pada panduan warna &amp; tipografi HCC yang sudah ada.</p>
+        <div class="cols">
+          <div>
+            <h4>Dikerjakan</h4>
+            <ul class="tick yes">
+              <li>User flow tiap fitur — daftar, verifikasi, masuk dashboard</li>
+              <li>Wireframe low-fi untuk memvalidasi alur sebelum masuk visual</li>
+              <li>Desain hi-fi mobile-first, lalu turunan desktop</li>
+              <li>Design system: warna, tipografi, spacing, komponen</li>
+              <li>State kosong, loading, error, dan "data cuma satu baris"</li>
+              <li>Copywriting UI: label tombol, pesan error, teks halaman kosong</li>
+            </ul>
+          </div>
+          <div>
+            <h4>Bukan urusannya</h4>
+            <ul class="tick no">
+              <li>Menentukan struktur database</li>
+              <li>Menjanjikan animasi tanpa mengecek kelayakannya ke FE</li>
+              <li>Mengubah desain yang sudah dibangun tanpa lewat backlog</li>
+            </ul>
+          </div>
+        </div>
+        <div class="dod">
+          <div>
+            <h4>Deliverable</h4>
+            <ul>
+              <li>Figma dengan halaman terpisah: Flow, Wireframe, Design, Components</li>
+              <li>Nama layer dan komponen rapi — FE membaca ini, bukan menebak</li>
+              <li>Spec spacing dan ukuran font, atau token yang sudah tersambung</li>
+            </ul>
+          </div>
+          <div>
+            <h4>Selesai kalau</h4>
+            <ul>
+              <li>Semua state tiap layar sudah ada</li>
+              <li>Sudah dicek di lebar layar 360px</li>
+              <li>FE sudah membaca dan tidak ada pertanyaan tersisa</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="role">
+      <div class="bar" style="background:#001f3f"></div>
+      <div class="inner">
+        <div class="rolehead"><span class="num">R-02</span><h3>Frontend</h3></div>
+        <p class="intro">Menerjemahkan desain jadi antarmuka yang jalan di HP anggota — termasuk saat sinyalnya jelek dan datanya kosong.</p>
+        <div class="cols">
+          <div>
+            <h4>Dikerjakan</h4>
+            <ul class="tick yes">
+              <li>Setup project, routing, struktur folder</li>
+              <li>Membangun komponen dari design system, bukan style per halaman</li>
+              <li>Integrasi API: fetching, loading, error handling, retry</li>
+              <li>Validasi form sisi klien untuk feedback cepat</li>
+              <li>Auth sisi klien: simpan token, guard route, redirect</li>
+              <li>Responsif dan aksesibilitas dasar: fokus keyboard, alt text, kontras</li>
+              <li>Optimasi: lazy load, ukuran gambar, hindari fetch dalam loop</li>
+            </ul>
+          </div>
+          <div>
+            <h4>Bukan urusannya</h4>
+            <ul class="tick no">
+              <li>Mengarang desain sendiri saat spec kurang — tanya UI/UX</li>
+              <li>Menyimpan aturan bisnis di klien: harga, kuota, hak akses</li>
+              <li>Memutuskan nama field API sendirian</li>
+            </ul>
+          </div>
+        </div>
+        <div class="dod">
+          <div>
+            <h4>Deliverable</h4>
+            <ul>
+              <li>Halaman jalan dengan data asli, bukan dummy hardcode</li>
+              <li>Komponen yang terpakai ulang minimal di dua tempat</li>
+            </ul>
+          </div>
+          <div>
+            <h4>Selesai kalau</h4>
+            <ul>
+              <li>Jalan di Chrome dan Safari mobile</li>
+              <li>Console bersih dari error</li>
+              <li>Loading dan error state terlihat, bukan layar putih</li>
+              <li>Sudah dicoba dengan throttle 3G</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="role">
+      <div class="bar" style="background:#3d5876"></div>
+      <div class="inner">
+        <div class="rolehead"><span class="num">R-03</span><h3>Backend</h3></div>
+        <p class="intro">Memegang kebenaran data. Semua yang tidak boleh dipercayakan ke perangkat user berhenti di sini.</p>
+        <div class="cols">
+          <div>
+            <h4>Dikerjakan</h4>
+            <ul class="tick yes">
+              <li>Skema database dan relasinya</li>
+              <li>Endpoint + dokumentasi: Postman collection atau file .http</li>
+              <li>Autentikasi dan otorisasi — siapa boleh melihat dan mengubah apa</li>
+              <li>Validasi input di server; semua input dianggap tidak dipercaya</li>
+              <li>Upload file dengan batas ukuran dan tipe</li>
+              <li>Notifikasi email/WA untuk pengumuman</li>
+              <li>Deploy, backup database, pengelolaan env dan secret</li>
+              <li>Logging error yang terbaca saat produksi bermasalah</li>
+            </ul>
+          </div>
+          <div>
+            <h4>Bukan urusannya</h4>
+            <ul class="tick no">
+              <li>Menentukan bentuk tampilan</li>
+              <li>Mengirim isi tabel apa adanya tanpa memikirkan bentuk untuk FE</li>
+              <li>Mengubah kontrak API diam-diam</li>
+            </ul>
+          </div>
+        </div>
+        <div class="dod">
+          <div>
+            <h4>Deliverable</h4>
+            <ul>
+              <li>Endpoint terdokumentasi: method, path, body, response sukses dan error</li>
+              <li>Seed data supaya FE bisa jalan tanpa menunggu data asli</li>
+              <li>Environment staging yang terpisah dari produksi</li>
+            </ul>
+          </div>
+          <div>
+            <h4>Selesai kalau</h4>
+            <ul>
+              <li>Diuji dengan input salah dan tetap membalas error rapi, bukan 500</li>
+              <li>Tidak ada data sensitif bocor di response</li>
+              <li>FE sudah memakainya tanpa perlu menambal</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section id="abuabu">
+    <div class="sec-head">
+      <p class="kicker">04 · Wilayah abu-abu</p>
+      <h2>Putuskan sekarang, bukan saat sudah ribut</h2>
+      <p>Delapan perkara yang di hampir semua proyek jadi rebutan atau justru tidak dikerjakan siapa pun. Satu nama pemilik keputusan per baris.</p>
+    </div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Perkara</th><th>Pemilik keputusan</th><th>Catatan</th></tr></thead>
+        <tbody>
+          <tr><td>Teks pesan error yang dibaca user</td><td><span class="owner ux">UI/UX</span></td><td>BE mengirim kode error, FE menerjemahkannya ke teks dari UI/UX</td></tr>
+          <tr><td>Format tanggal dan angka</td><td><span class="owner ux">UI/UX</span></td><td>BE mengirim ISO 8601, FE yang memformat</td></tr>
+          <tr><td>Aturan validasi: panjang minimal, format NIM</td><td><span class="owner be">Backend</span></td><td>FE menyalin aturan yang sama untuk feedback instan</td></tr>
+          <tr><td>Jumlah item per halaman</td><td><span class="owner be">Backend</span></td><td>Desain menyesuaikan kemampuan query, bukan sebaliknya</td></tr>
+          <tr><td>Nama field di response API</td><td><span class="owner be">Backend</span></td><td>Disepakati bersama FE sebelum ditulis</td></tr>
+          <tr><td>Modal atau halaman baru</td><td><span class="owner ux">UI/UX</span></td><td>FE mengangkat kendala teknis sebelum diputuskan</td></tr>
+          <tr><td>Ukuran dan kompresi gambar upload</td><td><span class="owner be">Backend</span></td><td>FE menampilkan batasnya ke user sebelum upload gagal</td></tr>
+          <tr><td>Urutan default sebuah daftar</td><td><span class="owner ux">UI/UX</span></td><td>BE menyediakan parameter sort</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="handoff">
+    <div class="sec-head">
+      <p class="kicker">05 · Serah-terima</p>
+      <h2>Urutan kerja antar role</h2>
+      <p>Urutannya nyata — tiap langkah membuka pekerjaan orang berikutnya, jadi keterlambatan di satu titik terasa di seluruh rantai.</p>
+    </div>
+    <div class="flow">
+      <div class="step"><div class="dot">1</div><div class="txt"><strong>UI/UX → Backend</strong><span>Flow disetujui, BE mulai merancang skema database.</span></div></div>
+      <div class="step"><div class="dot">2</div><div class="txt"><strong>UI/UX → Frontend</strong><span>Desain dan komponen siap, FE mulai membangun antarmuka.</span></div></div>
+      <div class="step"><div class="dot">3</div><div class="txt"><strong>Backend → Frontend</strong><span>Kontrak API dikirim — dokumennya saja, endpoint boleh belum jadi.</span></div></div>
+      <div class="step"><div class="dot">4</div><div class="txt"><strong>Backend → Frontend</strong><span>Endpoint dan seed data siap, FE mengganti mock dengan API asli.</span></div></div>
+      <div class="step"><div class="dot">5</div><div class="txt"><strong>Frontend → UI/UX</strong><span>Halaman jalan di staging, UI/UX melakukan review visual.</span></div></div>
+    </div>
+    <div class="rulebox">
+      <strong>Aturan yang menghapus antrean</strong>
+      <p>Backend mengirim kontrak API lebih dulu, sebelum endpoint-nya jadi. Frontend membangun di atas mock yang mengikuti kontrak itu. Tanpa ini, FE menganggur menunggu BE dan seluruh jadwal mundur.</p>
+    </div>
+  </section>
+
+  <section id="fase">
+    <div class="sec-head">
+      <p class="kicker">06 · Jadwal</p>
+      <h2>Sembilan minggu, lima fase</h2>
+      <p>Perkiraan untuk tim 4–5 orang paruh waktu. Angka ini titik awal negosiasi, bukan janji.</p>
+    </div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Fase</th><th>Durasi</th><th>UI/UX</th><th>Frontend</th><th>Backend</th></tr></thead>
+        <tbody>
+          <tr><td><strong>0 — Sepakat</strong></td><td>1 mgg</td><td>Flow + wireframe</td><td>Setup project, pilih stack</td><td>Skema DB, kontrak API</td></tr>
+          <tr><td><strong>1 — Fondasi</strong></td><td>2 mgg</td><td>Design system + 3 layar inti</td><td>Komponen dasar, UI auth</td><td>Auth, user, deploy staging</td></tr>
+          <tr><td><strong>2 — Fitur inti</strong></td><td>3 mgg</td><td>Sisa layar</td><td>Event, pendaftaran, profil</td><td>Endpoint fitur inti</td></tr>
+          <tr><td><strong>3 — Lengkapi</strong></td><td>2 mgg</td><td>Review dan revisi</td><td>Integrasi penuh, responsif</td><td>Notifikasi, upload, laporan</td></tr>
+          <tr><td><strong>4 — Rapikan</strong></td><td>1 mgg</td><td>QA visual</td><td>Perbaikan bug, performa</td><td>Backup, monitoring, rilis</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="sepakat">
+    <div class="sec-head">
+      <p class="kicker">07 · Kesepakatan</p>
+      <h2>Aturan main bersama</h2>
+    </div>
+    <div class="cards">
+      <div class="card">
+        <h4>Siap dikerjakan</h4>
+        <ul>
+          <li>Desainnya sudah ada</li>
+          <li>Kontrak API-nya sudah ada</li>
+          <li>Kriteria selesainya tertulis</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>Dianggap selesai</h4>
+        <ul>
+          <li>Jalan di staging</li>
+          <li>Sudah dicoba orang lain, bukan hanya yang mengerjakan</li>
+          <li>Tidak memecahkan fitur yang sudah ada</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>Ritual</h4>
+        <ul>
+          <li>Standup 15 menit, tiga kali seminggu</li>
+          <li>Demo ke pengurus tiap akhir fase</li>
+          <li>Keputusan teknis ditulis di repo, bukan hanya di grup WA</li>
+        </ul>
+      </div>
+      <div class="card hard">
+        <h4>Tidak dinegosiasikan</h4>
+        <ul>
+          <li>Tidak ada push langsung ke <code style="font-family:var(--ff-mono);font-size:.8125rem">main</code></li>
+          <li>Secret tidak pernah masuk repo</li>
+          <li>Perubahan kontrak API diberitahukan ke FE di hari yang sama</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Pembagian Role App HCC · Draf v0.1</span>
+    <span>Sumber: pembagian-role-hcc.md</span>
+    <span>Perlu persetujuan sebelum fase 0 dimulai</span>
+  </footer>
+</div>
+</body>
+</html>

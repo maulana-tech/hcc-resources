@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Identitas Visual HCC</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Karla:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+
+<style>
+/* ---------- tokens: light (default, un-stamped) ---------- */
+:root{
+  --paper:#ffffff;
+  --mist:#f4f6fa;
+  --line:#dce3ed;
+  --slate:#3d5876;
+  --ink:#001f3f;
+  --sun:#ffe866;
+  --sun-deep:#e8cf3f;
+  --rail:rgba(0,31,63,.06);
+  --shadow:0 1px 2px rgba(0,31,63,.06), 0 12px 32px -18px rgba(0,31,63,.35);
+  --ff-display:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;
+  --ff-body:"Karla","Segoe UI",system-ui,sans-serif;
+  --ff-mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--ff-body);
+  font-size:16px;
+  line-height:1.7;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ---------- shell ---------- */
+.shell{
+  max-width:1180px;
+  margin:0 auto;
+  padding:0 24px 96px;
+  display:grid;
+  grid-template-columns:200px minmax(0,1fr);
+  gap:56px;
+  align-items:start;
+}
+nav.rail{
+  position:sticky; top:32px;
+  padding-top:40px;
+  display:flex; flex-direction:column; gap:2px;
+  font-size:.8125rem;
+}
+nav.rail .rail-label{
+  font-family:var(--ff-mono);
+  font-size:.6875rem; letter-spacing:.12em; text-transform:uppercase;
+  color:var(--slate); margin-bottom:12px;
+}
+nav.rail a{
+  color:var(--slate); text-decoration:none;
+  padding:7px 12px; border-radius:7px;
+  border-left:2px solid transparent;
+  transition:background .18s, color .18s, border-color .18s;
+}
+nav.rail a:hover{background:var(--rail); color:var(--ink); border-left-color:var(--sun)}
+nav.rail a:focus-visible{outline:2px solid var(--sun-deep); outline-offset:2px}
+main{min-width:0; padding-top:40px}
+
+/* ---------- type scale ---------- */
+h1,h2,h3,h4,h5{font-family:var(--ff-display); text-wrap:balance; margin:0}
+h1{font-size:clamp(2.6rem,5.4vw,3.9rem); font-weight:800; line-height:1.02; letter-spacing:-.035em}
+h2{font-size:clamp(1.9rem,3.4vw,2.5rem); font-weight:800; line-height:1.12; letter-spacing:-.025em}
+h3{font-size:1.6rem; font-weight:600; line-height:1.22; letter-spacing:-.015em}
+h4{font-size:1.25rem; font-weight:600; line-height:1.32; letter-spacing:-.008em}
+h5{font-size:1.0625rem; font-weight:600; line-height:1.45}
+h6{
+  font-family:var(--ff-body); font-size:.8125rem; font-weight:700;
+  text-transform:uppercase; letter-spacing:.1em; line-height:1.5;
+  color:var(--slate); margin:0;
+}
+p{margin:0}
+.lead{font-size:1.1875rem; line-height:1.65; color:var(--slate); max-width:60ch}
+.prose{max-width:64ch}
+
+/* ---------- section rhythm ---------- */
+section{padding-top:76px; scroll-margin-top:24px}
+.sec-head{display:flex; flex-direction:column; gap:10px; margin-bottom:32px; max-width:64ch}
+.eyebrow{
+  font-family:var(--ff-mono); font-size:.6875rem; font-weight:500;
+  letter-spacing:.16em; text-transform:uppercase; color:var(--slate);
+  display:flex; align-items:center; gap:10px;
+}
+.eyebrow::after{content:""; flex:1; height:1px; background:var(--line)}
+
+/* ---------- masthead ---------- */
+header.masthead{padding-top:40px}
+.mark{
+  display:inline-flex; align-items:baseline; gap:0;
+  font-family:var(--ff-display); font-weight:800; font-size:2.1rem;
+  letter-spacing:-.05em; line-height:1;
+  background:#001f3f; color:#ffffff;
+  padding:14px 18px 16px; border-radius:14px;
+  margin-bottom:28px;
+}
+.mark span{color:#ffe866}
+.masthead h1{margin-bottom:18px}
+.strip{
+  display:grid; grid-template-columns:6fr 3fr 1fr;
+  height:14px; border-radius:999px; overflow:hidden;
+  margin-top:36px; border:1px solid var(--line);
+}
+.strip i{display:block}
+
+/* ---------- core swatches ---------- */
+.swatches{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:20px}
+.sw{
+  border:1px solid var(--line); border-radius:16px; overflow:hidden;
+  background:var(--mist); box-shadow:var(--shadow);
+  display:flex; flex-direction:column;
+}
+.sw .chip{height:168px; display:flex; align-items:flex-end; padding:18px; position:relative}
+.sw .chip b{
+  font-family:var(--ff-mono); font-size:1.0625rem; font-weight:500;
+  letter-spacing:.02em;
+}
+.sw .body{padding:18px 20px 22px; display:flex; flex-direction:column; gap:12px}
+.sw h4{margin-bottom:-4px}
+.sw p{font-size:.9375rem; color:var(--slate)}
+dl.specs{margin:0; display:grid; grid-template-columns:auto 1fr; gap:4px 14px; font-size:.8125rem}
+dl.specs dt{font-family:var(--ff-body); color:var(--slate)}
+dl.specs dd{margin:0; font-family:var(--ff-mono); font-variant-numeric:tabular-nums}
+[data-copy]{cursor:copy; position:relative}
+[data-copy]::after{
+  content:"Tersalin"; position:absolute; top:14px; right:16px;
+  font-family:var(--ff-body); font-size:.6875rem; font-weight:700;
+  letter-spacing:.08em; text-transform:uppercase;
+  opacity:0; transition:opacity .2s;
+}
+[data-copy].copied::after{opacity:.75}
+
+/* ---------- neutrals ---------- */
+.neutrals{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:14px}
+.nt{border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--mist)}
+.nt i{display:block; height:64px}
+.nt div{padding:11px 13px 14px; display:flex; flex-direction:column; gap:2px}
+.nt strong{font-size:.875rem; font-weight:700}
+.nt code{font-family:var(--ff-mono); font-size:.75rem; color:var(--slate)}
+
+/* ---------- tables ---------- */
+.tablewrap{overflow-x:auto; border:1px solid var(--line); border-radius:14px; background:var(--mist)}
+table{border-collapse:collapse; width:100%; min-width:560px; font-size:.9375rem}
+th,td{text-align:left; padding:14px 18px; border-bottom:1px solid var(--line)}
+tbody tr:last-child td{border-bottom:0}
+th{
+  font-family:var(--ff-body); font-size:.6875rem; font-weight:700;
+  letter-spacing:.11em; text-transform:uppercase; color:var(--slate);
+}
+td.num{font-family:var(--ff-mono); font-variant-numeric:tabular-nums}
+.pair{
+  display:inline-flex; align-items:center; gap:9px;
+  font-family:var(--ff-mono); font-size:.8125rem;
+  padding:5px 11px 6px; border-radius:8px; border:1px solid var(--line);
+}
+.tag{
+  display:inline-block; font-size:.6875rem; font-weight:700;
+  letter-spacing:.08em; text-transform:uppercase;
+  padding:4px 9px; border-radius:6px;
+}
+.tag.ok{background:rgba(31,138,95,.14); color:#14764e}
+.tag.no{background:rgba(178,52,52,.13); color:#b23434}
+
+/* ---------- type specimens ---------- */
+.specimen{
+  border:1px solid var(--line); border-radius:16px; background:var(--mist);
+  padding:34px 32px; display:flex; flex-direction:column; gap:30px;
+}
+.spec-row{display:grid; grid-template-columns:82px minmax(0,1fr); gap:24px; align-items:baseline}
+.spec-row .k{
+  font-family:var(--ff-mono); font-size:.6875rem; letter-spacing:.1em;
+  text-transform:uppercase; color:var(--slate); padding-top:.35em;
+}
+.spec-row .meta{
+  display:block; margin-top:9px;
+  font-family:var(--ff-mono); font-size:.75rem; color:var(--slate);
+}
+.fontcards{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:18px; margin-bottom:34px}
+.fc{border:1px solid var(--line); border-radius:14px; padding:22px 22px 24px; background:var(--mist)}
+.fc .glyphs{font-size:2.6rem; line-height:1.1; letter-spacing:-.03em; margin-bottom:14px}
+.fc .role{font-family:var(--ff-mono); font-size:.6875rem; letter-spacing:.12em; text-transform:uppercase; color:var(--slate)}
+.fc h5{margin:4px 0 8px}
+.fc p{font-size:.875rem; color:var(--slate)}
+
+/* ---------- application demo ---------- */
+.demo{display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:20px}
+.panel{border-radius:18px; padding:30px 28px 32px; display:flex; flex-direction:column; gap:18px}
+.panel.light{background:#ffffff; color:#001f3f; border:1px solid #dce3ed}
+.panel.dark{background:#001f3f; color:#ffffff}
+.panel h4{font-size:1.35rem}
+.panel p{font-size:.9375rem; opacity:.8; max-width:34ch}
+.btnrow{display:flex; flex-wrap:wrap; gap:10px; align-items:center}
+.btn{
+  font-family:var(--ff-body); font-size:.9375rem; font-weight:700;
+  padding:11px 20px; border-radius:10px; border:1.5px solid transparent;
+  cursor:pointer; text-decoration:none; display:inline-block;
+  transition:transform .15s, filter .15s;
+}
+.btn:hover{transform:translateY(-1px); filter:brightness(1.03)}
+.btn:focus-visible{outline:2px solid var(--sun-deep); outline-offset:3px}
+.btn-primary{background:#ffe866; color:#001f3f}
+.btn-ghost-light{background:transparent; color:#001f3f; border-color:#001f3f}
+.btn-ghost-dark{background:transparent; color:#ffffff; border-color:rgba(255,255,255,.45)}
+.badge{
+  display:inline-block; font-size:.6875rem; font-weight:700;
+  letter-spacing:.1em; text-transform:uppercase;
+  padding:5px 11px; border-radius:999px; background:#ffe866; color:#001f3f;
+}
+
+/* ---------- do / dont ---------- */
+.rules{display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:20px}
+.rule{border:1px solid var(--line); border-radius:14px; padding:24px 24px 26px; background:var(--mist)}
+.rule ul{margin:14px 0 0; padding-left:0; list-style:none; display:flex; flex-direction:column; gap:11px}
+.rule li{font-size:.9375rem; padding-left:26px; position:relative; color:var(--slate)}
+.rule li::before{position:absolute; left:0; top:-1px; font-weight:700; font-family:var(--ff-mono)}
+.rule.do li::before{content:"✓"; color:#14764e}
+.rule.dont li::before{content:"✕"; color:#b23434}
+.rule h5{margin-bottom:2px}
+
+/* ---------- proportion ---------- */
+.prop{display:flex; border-radius:12px; overflow:hidden; border:1px solid var(--line); height:76px; margin-bottom:14px}
+.prop div{display:flex; align-items:center; justify-content:center; font-family:var(--ff-mono); font-size:.8125rem; font-weight:500}
+
+footer{
+  margin-top:88px; padding-top:26px; border-top:1px solid var(--line);
+  font-family:var(--ff-mono); font-size:.75rem; color:var(--slate);
+  display:flex; flex-wrap:wrap; gap:8px 22px;
+}
+
+@media (max-width:860px){
+  .shell{grid-template-columns:1fr; gap:0; padding:0 20px 72px}
+  nav.rail{
+    position:static; flex-direction:row; flex-wrap:wrap; gap:6px;
+    padding-top:32px; border-bottom:1px solid var(--line); padding-bottom:20px;
+  }
+  nav.rail .rail-label{display:none}
+  nav.rail a{border-left:0; border:1px solid var(--line)}
+  nav.rail a:hover{border-left:1px solid var(--line)}
+  main{padding-top:0}
+  .spec-row{grid-template-columns:1fr; gap:6px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none !important; animation:none !important}
+  .btn:hover{transform:none}
+}
+</style>
+
+</head>
+<body>
+<div class="shell">
+  <nav class="rail" aria-label="Daftar isi">
+    <p class="rail-label">Panduan</p>
+    <a href="#palet">Palet inti</a>
+    <a href="#netral">Netral turunan</a>
+    <a href="#kontras">Kontras &amp; pasangan</a>
+    <a href="#proporsi">Proporsi</a>
+    <a href="#tipografi">Tipografi</a>
+    <a href="#skala">Skala heading</a>
+    <a href="#penerapan">Penerapan</a>
+    <a href="#aturan">Do &amp; Don't</a>
+  </nav>
+
+  <main>
+    <header class="masthead">
+      <div class="mark">HC<span>C</span></div>
+      <h1>Panduan warna &amp; tipografi HCC</h1>
+      <p class="lead">Tiga warna, dua typeface, satu skala. Dipakai konsisten di poster kegiatan, feed Instagram, slide, sampai kaos panitia — supaya siapa pun di komunitas bisa bikin materi yang langsung kelihatan HCC.</p>
+      <div class="strip" aria-hidden="true">
+        <i style="background:#ffffff"></i><i style="background:#001f3f"></i><i style="background:#ffe866"></i>
+      </div>
+    </header>
+
+    <section id="palet">
+      <div class="sec-head">
+        <p class="eyebrow">01 · Palet inti</p>
+        <h2>Tiga warna, tiga tugas</h2>
+        <p class="prose">Setiap warna punya satu pekerjaan. Navy yang memimpin, putih yang memberi napas, kuning yang menunjuk. Klik kode hex untuk menyalinnya.</p>
+      </div>
+      <div class="swatches">
+        <article class="sw">
+          <div class="chip" style="background:#001f3f; color:#ffffff" data-copy="#001F3F"><b>#001F3F</b></div>
+          <div class="body">
+            <h4>Navy Kampus</h4>
+            <p>Warna utama. Dipakai untuk teks isi, header, latar section besar, dan seluruh logo versi solid. Ini yang bikin materi terbaca serius meski isinya santai.</p>
+            <dl class="specs">
+              <dt>RGB</dt><dd>0, 31, 63</dd>
+              <dt>HSL</dt><dd>210°, 100%, 12%</dd>
+              <dt>CMYK</dt><dd>100, 51, 0, 75</dd>
+              <dt>Porsi</dt><dd>± 30%</dd>
+            </dl>
+          </div>
+        </article>
+        <article class="sw">
+          <div class="chip" style="background:#ffffff; color:#001f3f; box-shadow:inset 0 0 0 1px #dce3ed" data-copy="#FFFFFF"><b>#FFFFFF</b></div>
+          <div class="body">
+            <h4>Putih Kertas</h4>
+            <p>Latar default semua materi. Bukan sisa ruang — ini yang menjaga poster padat informasi tetap enak dibaca dari jarak dua meter.</p>
+            <dl class="specs">
+              <dt>RGB</dt><dd>255, 255, 255</dd>
+              <dt>HSL</dt><dd>0°, 0%, 100%</dd>
+              <dt>CMYK</dt><dd>0, 0, 0, 0</dd>
+              <dt>Porsi</dt><dd>± 60%</dd>
+            </dl>
+          </div>
+        </article>
+        <article class="sw">
+          <div class="chip" style="background:#ffe866; color:#001f3f" data-copy="#FFE866"><b>#FFE866</b></div>
+          <div class="body">
+            <h4>Kuning Sorak</h4>
+            <p>Aksen, bukan warna latar. Tombol utama, highlight tanggal, garis bawah judul, badge "Open Recruitment". Satu halaman cukup satu–dua titik kuning.</p>
+            <dl class="specs">
+              <dt>RGB</dt><dd>255, 232, 102</dd>
+              <dt>HSL</dt><dd>51°, 100%, 70%</dd>
+              <dt>CMYK</dt><dd>0, 9, 60, 0</dd>
+              <dt>Porsi</dt><dd>± 10%</dd>
+            </dl>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="netral">
+      <div class="sec-head">
+        <p class="eyebrow">02 · Netral turunan</p>
+        <h2>Abu-abu yang tetap berbau navy</h2>
+        <p class="prose">Untuk garis pemisah, latar kartu, dan teks sekunder. Semuanya digeser ke arah biru supaya tidak pernah terlihat kotor di sebelah navy.</p>
+      </div>
+      <div class="neutrals">
+        <div class="nt"><i style="background:#f4f6fa; box-shadow:inset 0 0 0 1px #dce3ed"></i><div><strong>Mist</strong><code data-copy="#F4F6FA">#F4F6FA</code><code>latar kartu</code></div></div>
+        <div class="nt"><i style="background:#dce3ed"></i><div><strong>Line</strong><code data-copy="#DCE3ED">#DCE3ED</code><code>garis &amp; border</code></div></div>
+        <div class="nt"><i style="background:#8fa0b8"></i><div><strong>Muted</strong><code data-copy="#8FA0B8">#8FA0B8</code><code>ikon nonaktif</code></div></div>
+        <div class="nt"><i style="background:#3d5876"></i><div><strong>Slate</strong><code data-copy="#3D5876">#3D5876</code><code>teks sekunder</code></div></div>
+        <div class="nt"><i style="background:#e8cf3f"></i><div><strong>Sun Deep</strong><code data-copy="#E8CF3F">#E8CF3F</code><code>hover &amp; fokus</code></div></div>
+      </div>
+    </section>
+
+    <section id="kontras">
+      <div class="sec-head">
+        <p class="eyebrow">03 · Kontras &amp; pasangan</p>
+        <h2>Kuning tidak pernah jadi warna teks di atas putih</h2>
+        <p class="prose">Angka di bawah adalah rasio kontras WCAG sebenarnya. Aturannya sederhana: kuning hanya aman jika berpasangan dengan navy — ke arah mana pun.</p>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr><th>Kombinasi</th><th>Rasio</th><th>Teks normal</th><th>Pakai untuk</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="pair" style="background:#ffffff;color:#001f3f;border-color:#dce3ed">Navy di Putih</span></td>
+              <td class="num">16,6 : 1</td><td><span class="tag ok">AAA</span></td>
+              <td>Teks isi default seluruh materi</td>
+            </tr>
+            <tr>
+              <td><span class="pair" style="background:#001f3f;color:#ffffff;border-color:#001f3f">Putih di Navy</span></td>
+              <td class="num">16,6 : 1</td><td><span class="tag ok">AAA</span></td>
+              <td>Section gelap, header, footer</td>
+            </tr>
+            <tr>
+              <td><span class="pair" style="background:#001f3f;color:#ffe866;border-color:#001f3f">Kuning di Navy</span></td>
+              <td class="num">13,4 : 1</td><td><span class="tag ok">AAA</span></td>
+              <td>Judul aksen &amp; angka besar di latar gelap</td>
+            </tr>
+            <tr>
+              <td><span class="pair" style="background:#ffe866;color:#001f3f;border-color:#e8cf3f">Navy di Kuning</span></td>
+              <td class="num">13,4 : 1</td><td><span class="tag ok">AAA</span></td>
+              <td>Tombol utama, badge, sticker</td>
+            </tr>
+            <tr>
+              <td><span class="pair" style="background:#ffffff;color:#e8cf3f;border-color:#dce3ed">Kuning di Putih</span></td>
+              <td class="num">1,2 : 1</td><td><span class="tag no">Gagal</span></td>
+              <td>Hanya blok warna, jangan pernah untuk teks</td>
+            </tr>
+            <tr>
+              <td><span class="pair" style="background:#ffe866;color:#ffffff;border-color:#e8cf3f">Putih di Kuning</span></td>
+              <td class="num">1,2 : 1</td><td><span class="tag no">Gagal</span></td>
+              <td>Tidak dipakai sama sekali</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="proporsi">
+      <div class="sec-head">
+        <p class="eyebrow">04 · Proporsi</p>
+        <h2>60 / 30 / 10</h2>
+        <p class="prose">Patokan cepat saat menata poster atau slide. Kalau kuningnya terasa terlalu ramai, biasanya karena porsinya lewat dari sepersepuluh halaman.</p>
+      </div>
+      <div class="prop" role="img" aria-label="Proporsi warna: 60 persen putih, 30 persen navy, 10 persen kuning">
+        <div style="flex:6; background:#ffffff; color:#001f3f">60% Putih</div>
+        <div style="flex:3; background:#001f3f; color:#ffffff">30% Navy</div>
+        <div style="flex:1; background:#ffe866; color:#001f3f">10%</div>
+      </div>
+      <p class="prose" style="font-size:.9375rem; color:var(--slate)">Latar dan ruang kosong · Teks, header, blok gelap · Aksen dan ajakan bertindak</p>
+    </section>
+
+    <section id="tipografi">
+      <div class="sec-head">
+        <p class="eyebrow">05 · Tipografi</p>
+        <h2>Ramah dibaca, tetap punya karakter</h2>
+        <p class="prose">Bricolage Grotesque untuk judul — huruf grotesk dengan lekuk yang sedikit nakal, pas untuk energi mahasiswa tanpa jatuh ke kesan main-main. Karla untuk teks isi karena bentuknya terbuka dan tetap nyaman dibaca di layar ponsel. Keduanya gratis di Google Fonts.</p>
+      </div>
+      <div class="fontcards">
+        <div class="fc">
+          <div class="glyphs" style="font-family:var(--ff-display); font-weight:800">Aa Gg Rr</div>
+          <p class="role">Display</p>
+          <h5>Bricolage Grotesque</h5>
+          <p>Judul, angka besar, nama acara. Bobot 600 &amp; 800 saja. Fallback: Trebuchet MS.</p>
+        </div>
+        <div class="fc">
+          <div class="glyphs" style="font-family:var(--ff-body); font-weight:500">Aa Gg Rr</div>
+          <p class="role">Teks</p>
+          <h5>Karla</h5>
+          <p>Paragraf, caption, label tombol. Bobot 400, 500, 700. Fallback: Segoe UI.</p>
+        </div>
+        <div class="fc">
+          <div class="glyphs" style="font-family:var(--ff-mono); font-weight:400">Aa Gg 09</div>
+          <p class="role">Utilitas</p>
+          <h5>IBM Plex Mono</h5>
+          <p>Kode warna, tanggal, nomor tiket, data tabel. Bobot 400 &amp; 500.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="skala">
+      <div class="sec-head">
+        <p class="eyebrow">06 · Skala heading</p>
+        <h2>Satu skala untuk semua materi</h2>
+        <p class="prose">Ukuran H1 dan H2 memakai <code style="font-family:var(--ff-mono);font-size:.875rem">clamp()</code> supaya mengecil sendiri di ponsel. Jangan menambah level di luar daftar ini — kalau butuh pembeda lagi, ganti warnanya, bukan ukurannya.</p>
+      </div>
+      <div class="specimen">
+        <div class="spec-row">
+          <div class="k">H1</div>
+          <div><h1>Open Recruitment 2026</h1><span class="meta">Bricolage 800 · clamp(2.6–3.9rem) · lh 1.02 · ls −0.035em · satu per halaman</span></div>
+        </div>
+        <div class="spec-row">
+          <div class="k">H2</div>
+          <div><h2>Divisi &amp; alur seleksi</h2><span class="meta">Bricolage 800 · clamp(1.9–2.5rem) · lh 1.12 · ls −0.025em · judul section</span></div>
+        </div>
+        <div class="spec-row">
+          <div class="k">H3</div>
+          <div><h3>Tahap wawancara</h3><span class="meta">Bricolage 600 · 1.6rem · lh 1.22 · ls −0.015em · sub-section</span></div>
+        </div>
+        <div class="spec-row">
+          <div class="k">H4</div>
+          <div><h4>Berkas yang disiapkan</h4><span class="meta">Bricolage 600 · 1.25rem · lh 1.32 · judul kartu</span></div>
+        </div>
+        <div class="spec-row">
+          <div class="k">H5</div>
+          <div><h5>Batas pengumpulan</h5><span class="meta">Bricolage 600 · 1.0625rem · lh 1.45 · label dalam kartu</span></div>
+        </div>
+        <div class="spec-row">
+          <div class="k">H6</div>
+          <div><h6>Catatan panitia</h6><span class="meta">Karla 700 · 0.8125rem · uppercase · ls 0.1em · warna Slate · eyebrow</span></div>
+        </div>
+        <div class="spec-row">
+          <div class="k">Body</div>
+          <div><p style="max-width:62ch">Pendaftaran dibuka untuk seluruh angkatan tanpa syarat IPK minimum. Kami mencari orang yang mau belajar bareng, bukan yang sudah tahu segalanya.</p><span class="meta">Karla 400 · 1rem · lh 1.7 · maksimal 65 karakter per baris</span></div>
+        </div>
+        <div class="spec-row">
+          <div class="k">Caption</div>
+          <div><p style="font-size:.8125rem; color:var(--slate)">Foto: dokumentasi Malam Keakraban 2025</p><span class="meta">Karla 400 · 0.8125rem · lh 1.6 · warna Slate</span></div>
+        </div>
+        <div class="spec-row">
+          <div class="k">Data</div>
+          <div><p style="font-family:var(--ff-mono); font-size:.9375rem; font-variant-numeric:tabular-nums">14 Mar 2026 · 19.30 WIB · Aula B2</p><span class="meta">IBM Plex Mono 400 · 0.9375rem · tabular-nums</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="penerapan">
+      <div class="sec-head">
+        <p class="eyebrow">07 · Penerapan</p>
+        <h2>Komponen di dua latar</h2>
+        <p class="prose">Tombol utama selalu kuning dengan teks navy — di latar terang maupun gelap. Itu satu-satunya bentuk yang tidak pernah berubah, supaya orang tahu mana yang harus diklik.</p>
+      </div>
+      <div class="demo">
+        <div class="panel light">
+          <span class="badge">Pendaftaran dibuka</span>
+          <h4>Kelas Publik Speaking</h4>
+          <p>Empat sesi, gratis untuk anggota. Kuota 40 orang dan biasanya penuh dalam dua hari.</p>
+          <div class="btnrow">
+            <a class="btn btn-primary" href="#penerapan">Daftar sekarang</a>
+            <a class="btn btn-ghost-light" href="#penerapan">Lihat silabus</a>
+          </div>
+        </div>
+        <div class="panel dark">
+          <span class="badge">Kuota terbatas</span>
+          <h4>Studi banding Semarang</h4>
+          <p>Tiga hari, berangkat bareng dari sekretariat. Kontribusi peserta Rp350.000.</p>
+          <div class="btnrow">
+            <a class="btn btn-primary" href="#penerapan">Ambil slot</a>
+            <a class="btn btn-ghost-dark" href="#penerapan">Rincian biaya</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="aturan">
+      <div class="sec-head">
+        <p class="eyebrow">08 · Do &amp; Don't</p>
+        <h2>Delapan aturan yang menutup 90% kasus</h2>
+      </div>
+      <div class="rules">
+        <div class="rule do">
+          <h5>Lakukan</h5>
+          <ul>
+            <li>Mulai dari latar putih, tambahkan navy untuk struktur.</li>
+            <li>Simpan kuning untuk satu hal terpenting di halaman.</li>
+            <li>Pakai navy penuh (#001F3F) untuk teks, bukan abu-abu netral.</li>
+            <li>Beri jarak minimal setinggi huruf "H" di sekitar logo.</li>
+          </ul>
+        </div>
+        <div class="rule dont">
+          <h5>Hindari</h5>
+          <ul>
+            <li>Teks kuning di atas putih — rasionya 1,2:1, praktis tak terbaca.</li>
+            <li>Gradasi navy ke kuning; keduanya bertabrakan di area hijau lumpur.</li>
+            <li>Menambah warna baru untuk tiap divisi. Bedakan lewat ikon atau tipografi.</li>
+            <li>Judul dengan typeface selain Bricolage, termasuk font bawaan Canva.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>HCC Visual Identity v1.0</span>
+      <span>Bricolage Grotesque · Karla · IBM Plex Mono</span>
+      <span>Klik kode hex untuk menyalin</span>
+    </footer>
+  </main>
+</div>
+
+<script>
+document.addEventListener('click', function(e){
+  var el = e.target.closest('[data-copy]');
+  if (!el || !navigator.clipboard) return;
+  navigator.clipboard.writeText(el.dataset.copy).then(function(){
+    el.classList.add('copied');
+    setTimeout(function(){ el.classList.remove('copied'); }, 1200);
+  }, function(){});
+});
+</script>
+</body>
+</html>
