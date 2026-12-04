@@ -31,19 +31,25 @@ contract WorkshopItemsTest is Test {
     }
 
     function test_RevertWhen_NonMinterMints() public {
+        // Ambil nilai lebih dulu: panggilan items.TICKET() di dalam argumen
+        // akan "memakan" vm.prank / vm.expectRevert sebelum mint dipanggil.
         bytes32 role = items.MINTER_ROLE();
+        uint256 ticket = items.TICKET();
+
         vm.expectRevert(abi.encodeWithSelector(IAccessControl.AccessControlUnauthorizedAccount.selector, alice, role));
         vm.prank(alice);
-        items.mint(alice, items.TICKET(), 1);
+        items.mint(alice, ticket, 1);
     }
 
     function test_GrantedMinterCanMint() public {
         bytes32 role = items.MINTER_ROLE();
+        uint256 ticket = items.TICKET();
+
         vm.prank(admin);
         items.grantRole(role, alice);
 
         vm.prank(alice);
-        items.mint(alice, items.TICKET(), 3);
-        assertEq(items.balanceOf(alice, items.TICKET()), 3);
+        items.mint(alice, ticket, 3);
+        assertEq(items.balanceOf(alice, ticket), 3);
     }
 }
