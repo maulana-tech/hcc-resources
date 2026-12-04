@@ -1,0 +1,6 @@
+{
+  "name": "Sertifikat Workshop #1",
+  "description": "Contoh metadata NFT.",
+  "image": "ipfs://GANTI_DENGAN_CID_GAMBAR",
+  "attributes": [{ "trait_type": "Peran", "value": "Peserta" }]
+}

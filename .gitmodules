@@ -1,0 +1,6 @@
+[submodule "token-workshop/lib/forge-std"]
+	path = token-workshop/lib/forge-std
+	url = https://github.com/foundry-rs/forge-std
+[submodule "token-workshop/lib/openzeppelin-contracts"]
+	path = token-workshop/lib/openzeppelin-contracts
+	url = https://github.com/OpenZeppelin/openzeppelin-contracts

@@ -1,0 +1,12 @@
+# Hasil compile
+out/
+cache/
+
+# Log deploy lokal (berisi alamat dan transaksi)
+broadcast/
+
+# Rahasia: jangan pernah di-commit
+.env
+
+# Lain-lain
+.DS_Store
