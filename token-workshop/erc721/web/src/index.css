@@ -1,0 +1,141 @@
+/* Desain diadaptasi dari dashboard Zua (github.com/maulana-tech/zua):
+   "daylight paper": tinta di atas kertas hangat, satu aksen biru sinyal untuk
+   tanda saja, bentuk biner (panel tajam, kontrol berbentuk pil), tanpa bayangan.
+   File ini sama persis di erc20/web, erc721/web, dan erc1155/web. */
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-mode="dark"], [data-mode="dark"] *));
+
+@font-face {
+  font-family: "Aileron";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/aileron/aileron-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Aileron";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/aileron/aileron-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Aileron";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/aileron/aileron-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Aileron";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("/fonts/aileron/aileron-latin-800-normal.woff2") format("woff2");
+}
+
+@theme {
+  --font-sans: "Aileron", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, monospace;
+}
+
+:root {
+  color-scheme: light;
+  --dash-bg: rgb(250 247 240);
+  --dash-surface: rgb(255 253 248);
+  --dash-fg: rgb(21 19 16);
+  --dash-ash: rgb(107 101 90);
+  --dash-line: rgb(21 19 16 / 0.1);
+  --dash-line-solid: rgb(232 230 225);
+  --dash-line-strong: rgb(21 19 16 / 0.2);
+  --dash-tint: rgb(21 19 16 / 0.04);
+  --dash-radius-sm: 6px;
+  /* Aksen sinyal: #5EA6E5 untuk tanda, #1C5F94 kalau harus jadi teks. */
+  --signal: rgb(94 166 229);
+  --signal-ink: rgb(28 95 148);
+  --ok: rgb(22 120 76);
+  --err: rgb(154 59 42);
+  --dither-light: #faf7f0;
+  --dither-dark: #5ea6e5;
+}
+
+[data-mode="dark"] {
+  color-scheme: dark;
+  --dash-bg: rgb(21 19 16);
+  --dash-surface: rgb(29 27 22);
+  --dash-fg: rgb(250 247 240);
+  --dash-ash: rgb(168 160 146);
+  --dash-line: rgb(250 247 240 / 0.1);
+  --dash-line-solid: rgb(51 49 44);
+  --dash-line-strong: rgb(250 247 240 / 0.2);
+  --dash-tint: rgb(250 247 240 / 0.05);
+  --signal-ink: rgb(126 186 238);
+  --ok: rgb(98 196 145);
+  --err: rgb(233 128 106);
+  --dither-light: #151310;
+  --dither-dark: #1c5f94;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background: var(--dash-bg);
+    color: var(--dash-fg);
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    margin: 0;
+    min-height: 100svh;
+  }
+  a {
+    color: inherit;
+  }
+  input,
+  select,
+  button {
+    font: inherit;
+  }
+  :is(input[type="checkbox"], input[type="radio"]) {
+    accent-color: var(--dash-fg);
+  }
+}
+
+@layer components {
+  /* Label bagian: huruf kapital, renggang, abu. */
+  .tile-title {
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--dash-ash);
+  }
+
+  .page-title {
+    font-size: clamp(1.9rem, 4vw, 2.6rem);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.025em;
+  }
+
+  .big-number {
+    font-size: clamp(2.2rem, 5vw, 3.4rem);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Bingkai garis tipis: anak-anaknya jadi sel tajam dipisah garis 1px. */
+  .ledger {
+    display: grid;
+    gap: 1px;
+    overflow: hidden;
+    border: 1px solid var(--dash-line-solid);
+    background: var(--dash-line-solid);
+  }
+  .ledger > * {
+    min-width: 0;
+    background: var(--dash-surface);
+  }
+}

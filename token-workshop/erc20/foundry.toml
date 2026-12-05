@@ -1,0 +1,26 @@
+# Project Foundry untuk folder erc20. Library dipakai bersama dari ../lib
+# (git submodule: forge-std dan openzeppelin-contracts).
+[profile.default]
+src = "src"
+out = "out"
+libs = ["../lib"]
+solc_version = "0.8.28"
+evm_version = "cancun"
+optimizer = true
+optimizer_runs = 200
+remappings = [
+    "forge-std/=../lib/forge-std/src/",
+    "@openzeppelin/contracts/=../lib/openzeppelin-contracts/contracts/",
+]
+
+[invariant]
+runs = 64
+depth = 50
+fail_on_revert = true
+
+[rpc_endpoints]
+localhost = "http://127.0.0.1:8545"
+sepolia = "${SEPOLIA_RPC_URL}"
+
+[etherscan]
+sepolia = { key = "${ETHERSCAN_API_KEY}" }

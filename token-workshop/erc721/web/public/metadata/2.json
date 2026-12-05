@@ -1,0 +1,15 @@
+{
+  "name": "Sertifikat Workshop: Mentor",
+  "description": "Sertifikat mentor workshop Smart Contract & Standar Token. Contoh metadata ERC-721: contract hanya menyimpan URI file ini, gambarnya ada di luar blockchain.",
+  "image": "/nft/2.svg",
+  "attributes": [
+    {
+      "trait_type": "Peran",
+      "value": "Mentor"
+    },
+    {
+      "trait_type": "Standar",
+      "value": "ERC-721"
+    }
+  ]
+}

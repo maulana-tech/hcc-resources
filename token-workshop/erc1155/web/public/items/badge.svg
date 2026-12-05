@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" font-family="Helvetica, Arial, sans-serif">
+  <rect width="600" height="600" fill="#151310"/>
+  <polygon points="300,110 470,210 470,390 300,490 130,390 130,210" fill="none" stroke="#faf7f0" stroke-width="3"/>
+  <polygon points="300,170 418,240 418,360 300,430 182,360 182,240" fill="#5ea6e5"/>
+  <text x="300" y="315" text-anchor="middle" font-size="54" font-weight="700" fill="#151310" letter-spacing="-1">Badge</text>
+  <text x="300" y="545" text-anchor="middle" font-size="16" letter-spacing="4" fill="#faf7f0" opacity="0.7">ID 2 · LANGKA</text>
+</svg>

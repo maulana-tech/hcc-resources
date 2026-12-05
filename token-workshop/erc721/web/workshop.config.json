@@ -1,0 +1,4 @@
+{
+  "contract": "WorkshopNFT",
+  "script": "DeployNFT.s.sol"
+}

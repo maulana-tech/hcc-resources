@@ -1,4 +1,4 @@
-# Hasil compile
+# Hasil compile Foundry (berlaku di erc20/, erc721/, erc1155/)
 out/
 cache/
 
@@ -7,6 +7,12 @@ broadcast/
 
 # Rahasia: jangan pernah di-commit
 .env
+.env.local
+
+# Frontend
+node_modules/
+dist/
+*.tsbuildinfo
 
 # Lain-lain
 .DS_Store

@@ -1,0 +1,15 @@
+{
+  "name": "Sertifikat Workshop: Juara Tantangan",
+  "description": "Sertifikat juara tantangan workshop Smart Contract & Standar Token. Contoh metadata ERC-721: contract hanya menyimpan URI file ini, gambarnya ada di luar blockchain.",
+  "image": "/nft/3.svg",
+  "attributes": [
+    {
+      "trait_type": "Peran",
+      "value": "Juara Tantangan"
+    },
+    {
+      "trait_type": "Standar",
+      "value": "ERC-721"
+    }
+  ]
+}

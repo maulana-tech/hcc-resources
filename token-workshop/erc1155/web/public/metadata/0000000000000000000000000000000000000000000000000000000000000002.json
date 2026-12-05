@@ -1,0 +1,15 @@
+{
+  "name": "Badge Penyelesaian",
+  "description": "Badge langka untuk peserta yang menyelesaikan semua latihan.",
+  "image": "/items/badge.svg",
+  "attributes": [
+    {
+      "trait_type": "Jenis",
+      "value": "Langka"
+    },
+    {
+      "trait_type": "Standar",
+      "value": "ERC-1155"
+    }
+  ]
+}

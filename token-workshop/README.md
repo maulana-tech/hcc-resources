@@ -1,13 +1,21 @@
 # Token Workshop: Smart Contract Development & Standar Token
 
-Repo pendamping workshop hands-on 180 menit. Slide menjelaskan **kenapa**, sedangkan README ini menjelaskan **bagaimana**, langkah demi langkah.
+Repo pendamping workshop hands-on 180 menit. Slide menjelaskan **kenapa**, README ini menjelaskan **bagaimana**, langkah demi langkah.
+
+Repo dibagi menjadi tiga folder, satu untuk setiap standar token. Setiap folder berisi contract, test, script deploy, dan **antarmuka web** untuk mencoba contract-nya langsung dari browser.
+
+| Folder | Standar | Contract | Konsep keamanan | UI lokal |
+| --- | --- | --- | --- | --- |
+| [`erc20/`](erc20/) | ERC-20, fungible | `WorkshopToken` | `Ownable`, approve/allowance, reentrancy (`SafeVault`) | <http://localhost:4020> |
+| [`erc721/`](erc721/) | ERC-721, NFT unik | `WorkshopNFT` | `Ownable`, `approve` dan `setApprovalForAll` | <http://localhost:4721> |
+| [`erc1155/`](erc1155/) | ERC-1155, multi-token | `WorkshopItems` | `AccessControl` dengan `MINTER_ROLE` | <http://localhost:4155> |
 
 Di akhir workshop kamu akan:
 
-1. Menulis token **ERC-20** dan NFT **ERC-721** dengan OpenZeppelin.
+1. Memahami dan menulis token **ERC-20**, **ERC-721**, dan **ERC-1155** dengan OpenZeppelin.
 2. Mengetesnya otomatis dengan Foundry (unit test, fuzz test, invariant test).
-3. Memahami serangan reentrancy, access control, dan keamanan Web3.
-4. Men-deploy contract terverifikasi ke testnet **Sepolia**.
+3. Memahami reentrancy, access control, izin token, dan keamanan Web3.
+4. Men-deploy contract terverifikasi ke testnet **Sepolia**, lalu memakainya lewat UI.
 
 > ⚠️ Kode di repo ini untuk belajar dan **belum diaudit**. Jangan dipakai untuk dana asli.
 
@@ -19,12 +27,12 @@ Di akhir workshop kamu akan:
 - [Isi repo](#isi-repo)
 - [Langkah 0: Persiapan di rumah](#langkah-0-persiapan-di-rumah)
 - [Langkah 1: Clone dan compile](#langkah-1-clone-dan-compile)
-- [Langkah 2: Memahami contract token dan NFT](#langkah-2-memahami-contract-token-dan-nft)
+- [Langkah 2: Memahami contract](#langkah-2-memahami-contract)
 - [Langkah 3: Unit test otomatis](#langkah-3-unit-test-otomatis)
 - [Langkah 4: Keamanan smart contract](#langkah-4-keamanan-smart-contract)
 - [Langkah 5: Web3 security](#langkah-5-web3-security)
 - [Langkah 6: Deploy dan verifikasi di Sepolia](#langkah-6-deploy-dan-verifikasi-di-sepolia)
-- [Langkah 7: Plan B dengan Anvil](#langkah-7-plan-b-dengan-anvil)
+- [Langkah 7: Coba lewat UI (lokal dengan Anvil)](#langkah-7-coba-lewat-ui-lokal-dengan-anvil)
 - [Kalau error](#kalau-error)
 - [Latihan lanjutan](#latihan-lanjutan)
 - [Referensi](#referensi)
@@ -35,13 +43,12 @@ Di akhir workshop kamu akan:
 
 | Menit | Sesi di slide | Langkah di README |
 | --- | --- | --- |
-| 0–10 | Pembukaan dan cek setup | [Langkah 0](#langkah-0-persiapan-di-rumah) |
-| 10–40 | Konsep dasar, standar token, OpenZeppelin | (teori, tanpa kode) |
-| 40–65 | Praktik 1: menulis contract | [Langkah 1](#langkah-1-clone-dan-compile), [Langkah 2](#langkah-2-memahami-contract-token-dan-nft) |
-| 70–95 | Praktik 2: unit test | [Langkah 3](#langkah-3-unit-test-otomatis) |
-| 95–120 | Keamanan smart contract | [Langkah 4](#langkah-4-keamanan-smart-contract) |
-| 120–150 | Web3 security | [Langkah 5](#langkah-5-web3-security) |
-| 150–175 | Praktik 3: deploy dan verifikasi | [Langkah 6](#langkah-6-deploy-dan-verifikasi-di-sepolia), [Langkah 7](#langkah-7-plan-b-dengan-anvil) |
+| 0–10 | Pembukaan dan cek setup | [Langkah 0](#langkah-0-persiapan-di-rumah), [Langkah 1](#langkah-1-clone-dan-compile) |
+| 10–40 | Standar token dan tooling | [Langkah 2](#langkah-2-memahami-contract) |
+| 40–65 | OpenZeppelin · Praktik 1: token dan NFT | [Langkah 2](#langkah-2-memahami-contract), [Langkah 7](#langkah-7-coba-lewat-ui-lokal-dengan-anvil) |
+| 70–95 | Testing · Praktik 2: unit test | [Langkah 3](#langkah-3-unit-test-otomatis) |
+| 95–150 | Keamanan: reentrancy dan access control | [Langkah 4](#langkah-4-keamanan-smart-contract), [Langkah 5](#langkah-5-web3-security) |
+| 150–175 | Deploy (bahan lanjutan) | [Langkah 6](#langkah-6-deploy-dan-verifikasi-di-sepolia) |
 
 ---
 
@@ -49,30 +56,31 @@ Di akhir workshop kamu akan:
 
 ```text
 token-workshop/
-├── src/
-│   ├── WorkshopToken.sol        # ERC-20 dengan batas suplai (Ownable)
-│   ├── WorkshopNFT.sol          # ERC-721 dengan metadata per token
-│   ├── WorkshopItems.sol        # ERC-1155 dengan peran (AccessControl)
-│   └── security/
-│       └── SafeVault.sol        # Vault ETH yang aman dari reentrancy
-├── test/
-│   ├── WorkshopToken.t.sol      # 6 unit test + fuzz test
-│   ├── WorkshopItems.t.sol      # test access control berbasis peran
-│   ├── SafeVault.t.sol          # bukti serangan reentrancy gagal
-│   ├── SafeVaultInvariant.t.sol # invariant test
-│   └── Allowance.t.sol          # approve / allowance / revoke tanpa jaringan
-├── script/
-│   ├── DeployToken.s.sol        # deploy WorkshopToken
-│   └── DeployNFT.s.sol          # deploy WorkshopNFT
-├── solutions/
-│   └── WorkshopNFT.t.sol        # contoh jawaban latihan Langkah 3
-├── metadata/
-│   └── 1.json                   # contoh metadata NFT
-├── foundry.toml
-└── .env.example
+├── lib/                          # library bersama (git submodule)
+│   ├── forge-std/
+│   └── openzeppelin-contracts/   # v5.7.0
+├── erc20/
+│   ├── src/WorkshopToken.sol     # ERC-20 dengan batas suplai (Ownable)
+│   ├── src/security/SafeVault.sol# vault ETH yang aman dari reentrancy
+│   ├── test/                     # token, allowance, reentrancy, invariant
+│   ├── script/DeployToken.s.sol
+│   └── web/                      # UI: saldo, kirim, approve, transferFrom, mint
+├── erc721/
+│   ├── src/WorkshopNFT.sol       # ERC-721 dengan metadata per token
+│   ├── test/WorkshopNFT.t.sol
+│   ├── script/DeployNFT.s.sol
+│   ├── metadata/1.json           # contoh metadata untuk IPFS
+│   └── web/                      # UI: galeri, mint, kirim, approve
+└── erc1155/
+    ├── src/WorkshopItems.sol     # ERC-1155 dengan peran (AccessControl)
+    ├── test/WorkshopItems.t.sol
+    ├── script/DeployItems.s.sol
+    └── web/                      # UI: item, peran, mint, mint batch, kirim
 ```
 
-Versi yang dipakai: **Solidity 0.8.28**, **OpenZeppelin Contracts v5.7.0**, EVM `cancun`.
+Setiap folder token adalah project Foundry sendiri (`foundry.toml` masing-masing) yang memakai `lib/` bersama. Semua perintah `forge` dijalankan **dari dalam folder token**, misalnya `cd erc20`.
+
+Versi yang dipakai: **Solidity 0.8.28**, **OpenZeppelin Contracts v5.7.0**, EVM `cancun`. UI memakai Vite, React, TypeScript, Tailwind CSS v4, dan [viem](https://viem.sh). Desainnya diadaptasi dari dashboard [Zua](https://github.com/maulana-tech/zua).
 
 ---
 
@@ -80,9 +88,10 @@ Versi yang dipakai: **Solidity 0.8.28**, **OpenZeppelin Contracts v5.7.0**, EVM 
 
 Selesaikan sebelum hari-H, karena unduhan dan faucet bisa memakan waktu.
 
-### 0.1 Git dan editor
+### 0.1 Git, editor, dan Node.js
 
-Pasang [Git](https://git-scm.com/downloads) dan editor kode, misalnya VS Code. Pengguna Windows memakai **Git Bash** (ikut terpasang bersama Git) atau **WSL**.
+- [Git](https://git-scm.com/downloads) dan editor kode, misalnya VS Code. Pengguna Windows memakai **Git Bash** (ikut terpasang bersama Git) atau **WSL**.
+- [Node.js](https://nodejs.org) **22 atau lebih baru** untuk menjalankan UI. Cek dengan `node --version`.
 
 ### 0.2 Foundry
 
@@ -106,6 +115,8 @@ cast wallet address --account deployer          # tampilkan alamat wallet
 ```
 
 > **Aturan aman:** wallet ini hanya untuk testnet. Jangan pernah memasukkan private key wallet berisi dana asli ke terminal, file, atau chat.
+
+Untuk memakai UI di Sepolia, pasang juga wallet browser seperti [MetaMask](https://metamask.io). Di Anvil (lokal), UI menyediakan akun dev bawaan, jadi MetaMask tidak wajib.
 
 ### 0.4 Sepolia ETH
 
@@ -132,7 +143,7 @@ slither --version
 
 ### ✅ Checklist Langkah 0
 
-- [ ] `forge --version` menampilkan versi
+- [ ] `forge --version` dan `node --version` (22+) menampilkan versi
 - [ ] `cast wallet address --account deployer` menampilkan alamat
 - [ ] Saldo Sepolia ETH sekitar 0,05
 - [ ] Punya API key Etherscan
@@ -142,7 +153,7 @@ slither --version
 
 ## Langkah 1: Clone dan compile
 
-**Tujuan:** `forge build` berhasil.
+**Tujuan:** `forge build` berhasil di ketiga folder.
 
 ### 1.1 Clone repo beserta library
 
@@ -153,47 +164,51 @@ git clone --recurse-submodules https://github.com/maulana-tech/hcc-resources.git
 cd hcc-resources/token-workshop
 ```
 
-Semua perintah di README ini dijalankan dari folder `token-workshop/`.
-
 Kalau sudah terlanjur clone tanpa `--recurse-submodules`, atau folder `lib/` kosong:
 
 ```bash
 git submodule update --init --recursive
 ```
 
-Kalau `lib/` masih belum berisi `forge-std` dan `openzeppelin-contracts`, pasang manual:
-
-```bash
-forge install foundry-rs/forge-std
-forge install OpenZeppelin/openzeppelin-contracts@v5.7.0
-```
-
 ### 1.2 Pahami `foundry.toml`
+
+Setiap folder token punya `foundry.toml` sendiri dengan isi yang hampir sama:
 
 | Bagian | Fungsinya |
 | --- | --- |
+| `libs = ["../lib"]` | Library diambil dari folder `lib/` bersama, satu tingkat di atas |
+| `remappings` | Membuat `import "@openzeppelin/contracts/..."` menunjuk ke `../lib/openzeppelin-contracts` |
 | `solc_version`, `evm_version` | Versi compiler dan EVM yang dipakai |
-| `remappings` | Membuat `import "@openzeppelin/contracts/..."` menunjuk ke `lib/openzeppelin-contracts` |
-| `[invariant]` | Pengaturan invariant test (Langkah 5) |
-| `[rpc_endpoints]`, `[etherscan]` | Membaca `SEPOLIA_RPC_URL` dan `ETHERSCAN_API_KEY` dari `.env` (Langkah 6) |
+| `[invariant]` (hanya `erc20/`) | Pengaturan invariant test (Langkah 5) |
+| `[rpc_endpoints]` | `localhost` untuk Anvil, `sepolia` dibaca dari `.env` |
+| `[etherscan]` | Membaca `ETHERSCAN_API_KEY` dari `.env` (Langkah 6) |
 
 ### 1.3 Compile
 
 ```bash
-forge build
+cd erc20   && forge build && cd ..
+cd erc721  && forge build && cd ..
+cd erc1155 && forge build && cd ..
 ```
 
-Hasil yang diharapkan: `Compiler run successful!`
+Hasil yang diharapkan di setiap folder: `Compiler run successful!`
 
 > Kalau muncul `Source "@openzeppelin/..." not found`, berarti `lib/` belum terisi. Ulangi 1.1.
 
 ---
 
-## Langkah 2: Memahami contract token dan NFT
+## Langkah 2: Memahami contract
 
-**Tujuan:** tahu fungsi setiap bagian contract, lalu mengubahnya jadi milikmu.
+**Tujuan:** tahu fungsi setiap bagian contract dan perbedaan ketiga standar.
 
-### 2.1 Token ERC-20: [`src/WorkshopToken.sol`](src/WorkshopToken.sol)
+| | ERC-20 | ERC-721 | ERC-1155 |
+| --- | --- | --- | --- |
+| Isi | Satu jenis token, semua setara | Banyak token, tiap ID unik | Banyak jenis token dalam satu contract |
+| Saldo | `balanceOf(akun)` | `ownerOf(id)`, `balanceOf(akun)` | `balanceOf(akun, id)` |
+| Bisa dipecah? | Ya (18 desimal) | Tidak | Tergantung ID |
+| Contoh | Mata uang, poin | Sertifikat, karya seni | Tiket dan badge game |
+
+### 2.1 Token ERC-20: [`erc20/src/WorkshopToken.sol`](erc20/src/WorkshopToken.sol)
 
 ```solidity
 contract WorkshopToken is ERC20, Ownable {
@@ -215,9 +230,9 @@ contract WorkshopToken is ERC20, Ownable {
 | `onlyOwner` | Menolak pemanggil selain pemilik |
 | `error` + `revert` | Membatalkan **seluruh** transaksi dengan alasan yang jelas |
 
-**Soal desimal:** ERC-20 menyimpan angka bulat. Dengan 18 desimal, 1 token ditulis `1 ether` di Solidity, yaitu `1` diikuti 18 nol.
+**Soal desimal:** ERC-20 menyimpan angka bulat. Dengan 18 desimal, 1 token ditulis `1 ether` di Solidity, yaitu `1` diikuti 18 nol. UI menampilkan keduanya: angka yang mudah dibaca dan angka mentah dari `balanceOf`.
 
-### 2.2 NFT ERC-721: [`src/WorkshopNFT.sol`](src/WorkshopNFT.sol)
+### 2.2 NFT ERC-721: [`erc721/src/WorkshopNFT.sol`](erc721/src/WorkshopNFT.sol)
 
 | Bagian | Artinya |
 | --- | --- |
@@ -228,7 +243,7 @@ contract WorkshopToken is ERC20, Ownable {
 
 ### 2.3 Metadata NFT
 
-Gambar NFT biasanya **tidak** disimpan di blockchain. Contract hanya menyimpan URI ke file JSON, misalnya di IPFS. Contohnya ada di [`metadata/1.json`](metadata/1.json):
+Gambar NFT biasanya **tidak** disimpan di blockchain. Contract hanya menyimpan URI ke file JSON, misalnya di IPFS. Contohnya ada di [`erc721/metadata/1.json`](erc721/metadata/1.json):
 
 ```json
 {
@@ -239,35 +254,47 @@ Gambar NFT biasanya **tidak** disimpan di blockchain. Contract hanya menyimpan U
 }
 ```
 
-Alurnya: `tokenURI(0)` → `ipfs://CID/1.json` → JSON → `image` → gambar.
+Alurnya: `tokenURI(0)` → `ipfs://CID/1.json` → JSON → `image` → gambar. Untuk demo lokal, UI sudah menyediakan tiga metadata dan gambar sertifikat di `erc721/web/public/`.
 
-### 2.4 Tantangan
+### 2.4 Multi-token ERC-1155: [`erc1155/src/WorkshopItems.sol`](erc1155/src/WorkshopItems.sol)
 
-Ganti nama dan simbol token dengan milikmu di `WorkshopToken.sol`, lalu:
+| Bagian | Artinya |
+| --- | --- |
+| `TICKET = 1`, `BADGE = 2` | Dua jenis item di satu contract. Tiket dicetak banyak, badge langka |
+| `AccessControl`, `MINTER_ROLE` | Hak mencetak diberikan per peran, bukan ke satu owner |
+| `mintBatch` | Mencetak beberapa jenis sekaligus dalam satu transaksi |
+| `uri` dengan `{id}` | Satu template URI untuk semua item. `{id}` diganti ID dalam hex 64 digit |
+| `supportsInterface` | Wajib di-override karena `ERC1155` dan `AccessControl` sama-sama punya |
+
+### 2.5 Tantangan
+
+Ganti nama dan simbol token dengan milikmu di `erc20/src/WorkshopToken.sol`, lalu:
 
 ```bash
+cd erc20
 forge build
 ```
 
-> Kalau nama **contract** ikut diganti, sesuaikan juga di `test/` dan `script/`.
+> Kalau nama **contract** ikut diganti, sesuaikan juga di `test/`, `script/`, dan `web/workshop.config.json`.
 
 ### ✅ Checklist Langkah 2
 
 - [ ] Paham peran `constructor`, `onlyOwner`, dan `revert`
-- [ ] Nama dan simbol token sudah diganti
-- [ ] `forge build` tetap berhasil
+- [ ] Bisa menjelaskan beda ERC-20, ERC-721, dan ERC-1155
+- [ ] Nama dan simbol token sudah diganti, `forge build` tetap berhasil
 
 ---
 
 ## Langkah 3: Unit test otomatis
 
-**Tujuan:** semua test di `WorkshopToken.t.sol` berstatus `[PASS]`.
+**Tujuan:** semua test berstatus `[PASS]`.
 
 Test Foundry ditulis dalam Solidity dan berjalan di mesin lokal tanpa gas sungguhan.
 
 ### 3.1 Jalankan test
 
 ```bash
+cd erc20
 forge test --match-contract WorkshopTokenTest
 ```
 
@@ -280,6 +307,12 @@ Hasil yang diharapkan, enam test lulus:
 [PASS] test_RevertWhen_NonOwnerMints()
 [PASS] test_RevertWhen_MintExceedsMaxSupply()
 [PASS] testFuzz_Transfer(uint256)
+```
+
+Semua test di ketiga folder (24 test):
+
+```bash
+(cd erc20 && forge test) && (cd erc721 && forge test) && (cd erc1155 && forge test)
 ```
 
 ### 3.2 Apa yang dites
@@ -304,10 +337,12 @@ Hasil yang diharapkan, enam test lulus:
 | `assertEq`, `assertTrue` | Memeriksa hasil |
 | `bound(n, min, max)` | Membatasi input acak pada fuzz test |
 
+> **Jebakan `vm.prank`:** `vm.prank` hanya berlaku untuk **satu** panggilan berikutnya, termasuk panggilan baca seperti `items.TICKET()` di dalam argumen. Ambil nilai seperti itu ke variabel lebih dulu. Contohnya ada di [`erc1155/test/WorkshopItems.t.sol`](erc1155/test/WorkshopItems.t.sol).
+
 ### 3.4 Perintah berguna
 
 ```bash
-forge test                              # semua test
+forge test                              # semua test di folder ini
 forge test -vvvv                        # detail jejak panggilan, berguna saat gagal
 forge test --match-test test_RevertWhen # hanya test yang namanya cocok
 forge coverage                          # baris mana yang sudah diuji
@@ -315,19 +350,15 @@ forge coverage                          # baris mana yang sudah diuji
 
 ### 3.5 Latihan
 
-Buat `test/WorkshopNFT.t.sol` yang membuktikan:
-
-1. Pemilik bisa mint NFT, dan `ownerOf(0)` adalah penerimanya.
-2. Orang lain ditolak saat mint.
-
-Setelah mencoba sendiri, bandingkan dengan [`solutions/WorkshopNFT.t.sol`](solutions/WorkshopNFT.t.sol).
+[`erc721/test/WorkshopNFT.t.sol`](erc721/test/WorkshopNFT.t.sol) sudah berisi enam test. Tambahkan satu test baru yang membuktikan: **setelah `approve(bob, 0)`, Bob bisa memindahkan NFT #0 milik Alice dengan `transferFrom`.**
 
 > **Pembanding Hardhat:** [Hardhat](https://hardhat.org) adalah alternatif populer berbasis JavaScript/TypeScript. Pilih Hardhat kalau tim dan frontend-mu sudah di ekosistem itu. Workshop ini memakai Foundry.
 
 ### ✅ Checklist Langkah 3
 
 - [ ] Enam test `WorkshopTokenTest` berstatus `[PASS]`
-- [ ] `test/WorkshopNFT.t.sol` buatanmu lulus
+- [ ] 24 test di ketiga folder lulus
+- [ ] Test `approve` buatanmu di `erc721/` lulus
 
 ---
 
@@ -352,22 +383,21 @@ function withdraw() external {
 
 Pada panggilan kedua saldo belum nol, jadi pemeriksaan masih lolos dan dana bisa terkirim berulang.
 
-[`src/security/SafeVault.sol`](src/security/SafeVault.sol) memperbaikinya dengan dua lapis:
+[`erc20/src/security/SafeVault.sol`](erc20/src/security/SafeVault.sol) memperbaikinya dengan dua lapis:
 
 1. **Checks-Effects-Interactions:** periksa syarat → ubah state (saldo jadi 0) → baru panggil pihak luar.
 2. **`nonReentrant`:** kunci yang menolak panggilan masuk ulang. OpenZeppelin menandai versi ini akan diganti `ReentrancyGuardTransient` di v6.
 
-> `_safeMint` dan `safeTransferFrom` pada NFT juga memanggil contract penerima. Perlakukan keduanya sebagai panggilan ke luar.
+> `_safeMint` dan `safeTransferFrom` pada ERC-721 dan ERC-1155 juga memanggil contract penerima (`onERC721Received`, `onERC1155Received`). Perlakukan keduanya sebagai panggilan ke luar.
 
 ### 4.2 Buktikan dengan test
 
-[`test/SafeVault.t.sol`](test/SafeVault.t.sol) berisi `ReenteringReceiver`, contract tiruan yang mencoba memanggil `withdraw()` lagi saat menerima ETH.
+[`erc20/test/SafeVault.t.sol`](erc20/test/SafeVault.t.sol) berisi `ReenteringReceiver`, contract tiruan yang mencoba memanggil `withdraw()` lagi saat menerima ETH.
 
 ```bash
+cd erc20
 forge test --match-contract SafeVaultTest -vv
 ```
-
-Yang dibuktikan test:
 
 | Assertion | Artinya |
 | --- | --- |
@@ -381,18 +411,17 @@ Yang dibuktikan test:
 
 Tanpa `onlyOwner`, fungsi `mint` bisa dipanggil siapa saja. Pilih model sesuai kebutuhan:
 
-| Model | Cocok untuk | Contoh |
+| Model | Cocok untuk | Contoh di repo |
 | --- | --- | --- |
-| `Ownable` | Satu admin | `function mint(...) external onlyOwner` |
-| `AccessControl` | Beberapa peran terpisah | `function mint(...) external onlyRole(MINTER_ROLE)` |
-
-Contoh `AccessControl` ada di [`src/WorkshopItems.sol`](src/WorkshopItems.sol) (ERC-1155). Jalankan test-nya:
+| `Ownable` | Satu admin | `erc20/` dan `erc721/`: `function mint(...) external onlyOwner` |
+| `AccessControl` | Beberapa peran terpisah | `erc1155/`: `function mint(...) external onlyRole(MINTER_ROLE)` |
 
 ```bash
+cd erc1155
 forge test --match-contract WorkshopItemsTest
 ```
 
-Test ini membuktikan admin bisa `mintBatch`, orang tanpa `MINTER_ROLE` ditolak, dan peran bisa diberikan dengan `grantRole`.
+Test ini membuktikan admin bisa `mintBatch`, orang tanpa `MINTER_ROLE` ditolak, peran bisa diberikan dengan `grantRole`, dan dicabut lagi dengan `revokeRole`. Di UI ERC-1155, alur yang sama bisa dicoba dengan berganti akun.
 
 ### 4.4 Checklist sebelum deploy
 
@@ -414,15 +443,14 @@ Contract yang aman belum cukup, karena dana juga bisa hilang lewat wallet, kunci
 
 Unit test memeriksa skenario yang kamu pikirkan. [Invariant test](https://www.getfoundry.sh/guides/invariant-testing) menjalankan urutan transaksi acak, lalu memastikan satu aturan tetap benar: **saldo vault sama dengan total yang ia catat**.
 
-Pengaturannya sudah ada di `foundry.toml` (`runs = 64`, `depth = 50`, `fail_on_revert = true`).
-
 ```bash
+cd erc20
 forge test --match-contract SafeVaultInvariantTest
 ```
 
 Hasil yang diharapkan: `[PASS]` dengan 3.200 panggilan acak (64 putaran × 50 langkah) dan 0 revert.
 
-Cara kerjanya di [`test/SafeVaultInvariant.t.sol`](test/SafeVaultInvariant.t.sol):
+Cara kerjanya di [`erc20/test/SafeVaultInvariant.t.sol`](erc20/test/SafeVaultInvariant.t.sol):
 
 - `VaultHandler` membatasi aksi acak (deposit dan withdraw) agar masuk akal, dan mencatat `ghostBalance`, yaitu berapa ETH yang **seharusnya** ada di vault.
 - `invariant_VaultHoldsExactlyWhatItOwes` memeriksa saldo vault sama dengan `ghostBalance` dan sama dengan jumlah saldo semua user.
@@ -430,6 +458,7 @@ Cara kerjanya di [`test/SafeVaultInvariant.t.sol`](test/SafeVaultInvariant.t.sol
 ### 5.2 Analisis statis dengan Slither
 
 ```bash
+cd erc20
 forge build
 slither . --filter-paths "lib|test|script"
 ```
@@ -442,15 +471,16 @@ Akan muncul temuan `low-level-calls` di `SafeVault.withdraw()`. Temuan belum ten
 
 > Slither yang bersih tidak berarti contract aman. Kesalahan logika bisnis tetap perlu test dan review manusia.
 
-### 5.3 Izin token (approval), tanpa jaringan
+### 5.3 Izin token (approval)
 
-[`test/Allowance.t.sol`](test/Allowance.t.sol) membuktikan cara kerja `approve`, `allowance`, dan cabut izin, termasuk kenapa izin "unlimited" berbahaya.
+[`erc20/test/Allowance.t.sol`](erc20/test/Allowance.t.sol) membuktikan cara kerja `approve`, `allowance`, dan cabut izin, termasuk kenapa izin "unlimited" berbahaya.
 
 ```bash
+cd erc20
 forge test --match-contract AllowanceTest -vv
 ```
 
-Versi di jaringan Sepolia ada di [Langkah 6.6](#66-demo-izin-token-di-sepolia).
+Di UI ERC-20, tile **Beri izin** dan **Pakai izin** memperagakan alur yang sama dengan dua akun. Di UI ERC-721, tile **Izin NFT** memperagakan `setApprovalForAll`, izin yang paling sering disalahgunakan phishing NFT.
 
 ### 5.4 Aman memakai wallet
 
@@ -492,15 +522,18 @@ Latihan legal di lingkungan yang memang disediakan: [Ethernaut](https://ethereum
 
 ## Langkah 6: Deploy dan verifikasi di Sepolia
 
-**Tujuan:** contract-mu tampil di [Sepolia Etherscan](https://sepolia.etherscan.io) dengan source code terverifikasi.
+**Tujuan:** contract-mu tampil di [Sepolia Etherscan](https://sepolia.etherscan.io) dengan source code terverifikasi, lalu bisa dipakai lewat UI.
+
+Contoh di bawah memakai `erc20/`. Untuk folder lain, ganti nama script dan contract-nya (lihat README tiap folder).
 
 ### 6.1 Siapkan `.env`
 
 ```bash
+cd erc20
 cp .env.example .env
 ```
 
-Lalu isi `ETHERSCAN_API_KEY` di `.env`. File ini sudah masuk `.gitignore`.
+Lalu isi `ETHERSCAN_API_KEY` di `.env`. File ini sudah masuk `.gitignore`. Setiap folder token butuh `.env` sendiri.
 
 ```bash
 SEPOLIA_RPC_URL=https://ethereum-sepolia-rpc.publicnode.com
@@ -513,9 +546,9 @@ ETHERSCAN_API_KEY=isi_api_key_kamu
 cast balance $(cast wallet address --account deployer) --rpc-url sepolia --ether
 ```
 
-### 6.3 Deploy dan verifikasi token
+### 6.3 Deploy dan verifikasi
 
-Script-nya ada di [`script/DeployToken.s.sol`](script/DeployToken.s.sol). `vm.readCallers()` mengambil alamat wallet dari `--account`, jadi pemilik token adalah wallet `deployer`.
+`vm.readCallers()` di script deploy mengambil alamat wallet dari `--account`, jadi pemilik contract adalah wallet `deployer`.
 
 ```bash
 forge script script/DeployToken.s.sol --rpc-url sepolia --account deployer \
@@ -528,6 +561,12 @@ Masukkan password keystore saat diminta.
 
 Catat alamat contract dari output (`WorkshopToken: 0x...`), lalu buka di Etherscan. Tab **Contract** yang bertanda centang berarti terverifikasi.
 
+| Folder | Script | Catatan |
+| --- | --- | --- |
+| `erc20/` | `script/DeployToken.s.sol` | |
+| `erc721/` | `script/DeployNFT.s.sol` | Unggah metadata ke IPFS dulu kalau ingin gambar tampil untuk orang lain |
+| `erc1155/` | `script/DeployItems.s.sol` | Atur `ITEMS_URI=ipfs://CID/{id}.json` sebelum deploy |
+
 ### 6.4 Kalau verifikasi gagal
 
 Deploy sudah berhasil, jadi tidak perlu deploy ulang:
@@ -538,7 +577,18 @@ forge verify-contract ALAMAT_CONTRACT src/WorkshopToken.sol:WorkshopToken \
   --constructor-args $(cast abi-encode "constructor(address)" $(cast wallet address --account deployer))
 ```
 
-### 6.5 Coba berinteraksi
+### 6.5 Hubungkan UI ke Sepolia
+
+```bash
+cd web
+npm install
+npm run use:sepolia   # baca ../broadcast lalu tulis web/.env.local
+npm run dev
+```
+
+Buka UI, klik **Hubungkan → Wallet browser**, lalu setujui pergantian jaringan ke Sepolia di MetaMask. Pastikan akun MetaMask yang dipakai adalah wallet yang sama dengan `deployer` kalau ingin memakai fungsi khusus owner.
+
+### 6.6 Atau lewat terminal dengan `cast`
 
 ```bash
 # baca data (gratis)
@@ -547,66 +597,100 @@ cast call ALAMAT_TOKEN "name()(string)" --rpc-url sepolia
 # kirim 5 token ke teman (butuh gas)
 cast send ALAMAT_TOKEN "transfer(address,uint256)" ALAMAT_TEMAN 5ether \
   --rpc-url sepolia --account deployer
-```
 
-### 6.6 Demo izin token di Sepolia
-
-```bash
-# beri izin 10 token
-cast send ALAMAT_TOKEN "approve(address,uint256)" ALAMAT_SPENDER 10ether \
-  --rpc-url sepolia --account deployer
-
-# cek sisa izin
+# beri izin 10 token, cek, lalu cabut
+cast send ALAMAT_TOKEN "approve(address,uint256)" ALAMAT_SPENDER 10ether --rpc-url sepolia --account deployer
 cast call ALAMAT_TOKEN "allowance(address,address)(uint256)" ALAMAT_KAMU ALAMAT_SPENDER --rpc-url sepolia
-
-# cabut izin
-cast send ALAMAT_TOKEN "approve(address,uint256)" ALAMAT_SPENDER 0 \
-  --rpc-url sepolia --account deployer
+cast send ALAMAT_TOKEN "approve(address,uint256)" ALAMAT_SPENDER 0 --rpc-url sepolia --account deployer
 
 # cek delegasi 7702: "0x" berarti tidak ada, awalan 0xef0100 berarti ada
 cast code ALAMAT_KAMU --rpc-url sepolia
 ```
 
-### 6.7 Deploy NFT dan mint
-
-```bash
-forge script script/DeployNFT.s.sol --rpc-url sepolia --account deployer \
-  --skip-simulation --broadcast --verify --verifier etherscan
-
-cast send ALAMAT_NFT "safeMint(address,string)" ALAMAT_KAMU "ipfs://CID/1.json" \
-  --rpc-url sepolia --account deployer
-
-cast call ALAMAT_NFT "ownerOf(uint256)(address)" 0 --rpc-url sepolia
-```
-
 ### ✅ Checklist Langkah 6
 
 - [ ] `WorkshopToken` terverifikasi di Sepolia Etherscan
+- [ ] UI terhubung ke Sepolia dan saldo deployer tampil
 - [ ] Berhasil mengirim token ke teman
-- [ ] `WorkshopNFT` ter-deploy dan NFT #0 sudah di-mint
 
 ---
 
-## Langkah 7: Plan B dengan Anvil
+## Langkah 7: Coba lewat UI (lokal dengan Anvil)
 
-Kalau Sepolia bermasalah, latih alur yang sama di blockchain lokal.
+**Tujuan:** ketiga contract berjalan di blockchain lokal dan bisa dipakai dari browser, tanpa faucet dan tanpa MetaMask. Ini juga Plan B kalau Sepolia bermasalah saat workshop.
 
-1. Jalankan Anvil di terminal kedua:
+### 7.1 Jalankan Anvil
 
-   ```bash
-   anvil
-   ```
+Di terminal pertama, biarkan tetap berjalan:
 
-2. Ubah `SEPOLIA_RPC_URL` di `.env` menjadi `http://127.0.0.1:8545`.
+```bash
+anvil
+```
 
-3. Isi saldo wallet `deployer` (1 ETH), lalu deploy:
+Anvil membuat 10 akun berisi 10.000 ETH palsu. Kuncinya publik dan **hanya** untuk blockchain lokal.
 
-   ```bash
-   cast rpc anvil_setBalance $(cast wallet address --account deployer) 0xDE0B6B3A7640000 --rpc-url sepolia
-   forge script script/DeployToken.s.sol --rpc-url sepolia --account deployer --skip-simulation --broadcast
-   ```
+### 7.2 Deploy ketiga contract
 
-Verifikasi tidak tersedia di Anvil. **Kembalikan URL Sepolia** di `.env` setelah selesai.
+Di terminal kedua, dari folder `token-workshop/`:
+
+```bash
+SENDER=0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266   # akun Anvil #0
+
+(cd erc20   && forge script script/DeployToken.s.sol --rpc-url localhost --broadcast --unlocked --sender $SENDER)
+(cd erc721  && forge script script/DeployNFT.s.sol   --rpc-url localhost --broadcast --unlocked --sender $SENDER)
+(cd erc1155 && forge script script/DeployItems.s.sol --rpc-url localhost --broadcast --unlocked --sender $SENDER)
+```
+
+`--unlocked --sender` meminta Anvil menandatangani transaksi atas nama akun #0, jadi tidak ada private key yang perlu diketik.
+
+### 7.3 Jalankan UI
+
+Untuk setiap folder token (bisa di terminal terpisah):
+
+```bash
+cd erc20/web        # atau erc721/web, erc1155/web
+npm install
+npm run use:local   # tulis alamat contract ke web/.env.local
+npm run dev
+```
+
+| Folder | Alamat |
+| --- | --- |
+| `erc20/web` | <http://localhost:4020> |
+| `erc721/web` | <http://localhost:4721> |
+| `erc1155/web` | <http://localhost:4155> |
+
+Rail kiri di setiap UI menautkan ke dua UI lainnya.
+
+### 7.4 Hubungkan akun
+
+Klik **Hubungkan**, lalu pilih:
+
+- **Anvil #0 · deployer**: owner dan admin ketiga contract.
+- **Anvil #1** atau **#2**: akun biasa, untuk membuktikan access control menolak mereka.
+
+Mau pakai MetaMask di Anvil? Pilih **Wallet browser**, lalu klik **Ganti jaringan** supaya jaringan Anvil (chain 31337) ditambahkan. Isi saldo akunmu dulu:
+
+```bash
+cast rpc anvil_setBalance ALAMAT_METAMASK 0xDE0B6B3A7640000 --rpc-url http://127.0.0.1:8545   # 1 ETH
+```
+
+### 7.5 Yang bisa dicoba
+
+Setiap UI punya tile **Latihan: coba dan amati** dengan langkah dan hasil yang diharapkan. Ringkasnya:
+
+| UI | Coba | Hasil |
+| --- | --- | --- |
+| ERC-20 | Mint dari Anvil #1 | Ditolak `OwnableUnauthorizedAccount` |
+| ERC-20 | Approve 10, lalu `transferFrom` 4 dan 7 | 4 berhasil, 7 ditolak `ERC20InsufficientAllowance` |
+| ERC-721 | Mint tiga sertifikat, kirim satu | Galeri menampilkan gambar dan pemilik baru |
+| ERC-721 | `transferFrom` NFT orang lain | Ditolak `ERC721InsufficientApproval` |
+| ERC-1155 | Mint batch 10 TICKET + 1 BADGE | Satu event `TransferBatch`, dua saldo bertambah |
+| ERC-1155 | Mint dari Anvil #1, grant `MINTER_ROLE`, ulangi | Ditolak, lalu berhasil setelah peran diberikan |
+
+Setiap transaksi disimulasikan dulu. Kalau contract akan menolak, UI menampilkan nama error dan penjelasannya **sebelum** gas terpakai.
+
+> Anvil dimulai dari nol setiap kali dijalankan ulang. Kalau UI menampilkan "Tidak ada contract di alamat ini", ulangi 7.2 dan `npm run use:local`, lalu jalankan ulang `npm run dev`.
 
 ---
 
@@ -615,13 +699,17 @@ Verifikasi tidak tersedia di Anvil. **Kembalikan URL Sepolia** di `.env` setelah
 | Gejala | Yang dicoba |
 | --- | --- |
 | `forge: command not found` | Buka ulang terminal, jalankan `foundryup` |
-| `Source "@openzeppelin/..." not found` | Isi `lib/` (Langkah 1.1) dan cek `remappings` |
-| `SEPOLIA_RPC_URL` tidak ditemukan | Pastikan `.env` ada di folder project |
+| `Source "@openzeppelin/..." not found` | Isi `lib/` (Langkah 1.1). Pastikan perintah dijalankan dari dalam folder token |
+| `SEPOLIA_RPC_URL` tidak ditemukan | Pastikan `.env` ada di folder token yang sedang dipakai |
 | `insufficient funds` | Cek saldo, ambil lagi dari faucet |
 | `out of gas` atau gas terlalu kecil | Pastikan ada `--skip-simulation`. Tambahkan `--gas-estimate-multiplier 200` |
 | RPC timeout atau ditolak | Ganti ke `https://sepolia.drpc.org` |
 | Verifikasi gagal | Tunggu sebentar lalu `forge verify-contract`. Alternatif: `--verifier sourcify` |
 | `OwnableUnauthorizedAccount` | Kamu memanggil dengan wallet yang bukan pemilik |
+| UI: "Alamat contract belum diatur" | Jalankan `npm run use:local` atau `use:sepolia`, lalu jalankan ulang `npm run dev` |
+| UI: "Tidak ada contract di …" | Anvil dijalankan ulang. Deploy lagi (Langkah 7.2) |
+| UI: `Port 4020 is already in use` | Hentikan `npm run dev` lain di folder yang sama |
+| MetaMask: nonce terlalu tinggi setelah Anvil di-restart | MetaMask → Settings → Advanced → Clear activity tab data |
 
 Untuk Slither: kalau `pip` menolak memasang, pakai `uv tool install slither-analyzer`. Kalau analisis gagal, pastikan `forge build` berhasil lebih dulu.
 
@@ -629,10 +717,10 @@ Untuk Slither: kalau `pip` menolak memasang, pakai `uv tool install slither-anal
 
 ## Latihan lanjutan
 
-- [ ] Tulis script deploy untuk `WorkshopItems` dan mint dua jenis item sekaligus.
-- [ ] Tambahkan `ERC20Burnable` ke token, lalu tulis test-nya.
-- [ ] Beri `MINTER_ROLE` ke teman, uji, lalu cabut dengan `revokeRole`.
-- [ ] Unggah gambar dan metadata ke IPFS, lalu mint NFT dengan URI asli.
+- [ ] Tambahkan `ERC20Burnable` ke token, tulis test-nya, lalu tambahkan tile **Burn** di `erc20/web/src/App.tsx`.
+- [ ] Unggah gambar dan metadata ke IPFS, lalu mint NFT dengan URI asli lewat kolom "URI sendiri" di UI ERC-721.
+- [ ] Tambahkan jenis item ketiga (misalnya `POTION = 3`) di `WorkshopItems`, beserta metadata-nya di `erc1155/web/public/metadata/`.
+- [ ] Ganti `Ownable` di `WorkshopToken` dengan `Ownable2Step`, lalu tulis test pemindahan kepemilikan dua langkah.
 
 ---
 
@@ -641,6 +729,7 @@ Untuk Slither: kalau `pip` menolak memasang, pakai `uv tool install slither-anal
 - [Dokumentasi Foundry](https://www.getfoundry.sh/introduction/getting-started)
 - [OpenZeppelin Contracts](https://github.com/OpenZeppelin/openzeppelin-contracts)
 - Standar [ERC-20](https://eips.ethereum.org/EIPS/eip-20), [ERC-721](https://eips.ethereum.org/EIPS/eip-721), [ERC-1155](https://eips.ethereum.org/EIPS/eip-1155)
+- [viem](https://viem.sh): library TypeScript untuk membaca dan mengirim transaksi dari UI
 - [Verifikasi dengan Foundry di Etherscan](https://docs.etherscan.io/contract-verification/verify-with-foundry.md)
 - [Jaringan testnet Ethereum](https://ethereum.org/developers/docs/networks/)
 

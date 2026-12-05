@@ -1,0 +1,15 @@
+{
+  "name": "Tiket Workshop",
+  "description": "Tiket masuk sesi. Dicetak banyak dan semuanya setara, seperti token ERC-20.",
+  "image": "/items/ticket.svg",
+  "attributes": [
+    {
+      "trait_type": "Jenis",
+      "value": "Fungible"
+    },
+    {
+      "trait_type": "Standar",
+      "value": "ERC-1155"
+    }
+  ]
+}

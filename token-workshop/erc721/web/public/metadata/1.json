@@ -1,0 +1,15 @@
+{
+  "name": "Sertifikat Workshop: Peserta",
+  "description": "Sertifikat peserta workshop Smart Contract & Standar Token. Contoh metadata ERC-721: contract hanya menyimpan URI file ini, gambarnya ada di luar blockchain.",
+  "image": "/nft/1.svg",
+  "attributes": [
+    {
+      "trait_type": "Peran",
+      "value": "Peserta"
+    },
+    {
+      "trait_type": "Standar",
+      "value": "ERC-721"
+    }
+  ]
+}
