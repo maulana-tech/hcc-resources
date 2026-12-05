@@ -198,7 +198,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         toast.update(id, { body: "Menunggu masuk blok…", hash });
         const receipt = await publicClient.waitForTransactionReceipt({ hash });
         if (receipt.status !== "success") throw new Error("Transaksi gagal di blok.");
-        toast.update(id, { kind: "success", body: `Masuk blok ${receipt.blockNumber}, gas ${receipt.gasUsed}.` });
+        toast.update(id, { kind: "success", body: `Masuk blok ${receipt.blockNumber}, gas ${receipt.gasUsed.toLocaleString("id-ID")}.` });
         bump();
         return true;
       } catch (err) {
@@ -241,10 +241,16 @@ export function useRead<T>(read: () => Promise<T>, deps: readonly unknown[]) {
   const [state, setState] = useState<{ data?: T; error?: string; loading: boolean }>({ loading: true });
   const readRef = useRef(read);
   readRef.current = read;
+  // Saat deps berubah (misalnya alamat lain), buang data lama supaya nilai alamat sebelumnya tidak sempat tampil.
+  // Saat hanya blok baru (version), data lama tetap tampil sampai data baru datang.
+  const depsKey = JSON.stringify(deps, (_, v) => (typeof v === "bigint" ? v.toString() : v));
+  const lastKey = useRef(depsKey);
 
   useEffect(() => {
     let alive = true;
-    setState((s) => ({ ...s, loading: true }));
+    const changed = lastKey.current !== depsKey;
+    lastKey.current = depsKey;
+    setState((s) => (changed ? { loading: true } : { ...s, loading: true }));
     readRef
       .current()
       .then((data) => alive && setState({ data, loading: false }))
@@ -252,7 +258,7 @@ export function useRead<T>(read: () => Promise<T>, deps: readonly unknown[]) {
     return () => {
       alive = false;
     };
-  }, [version, ...deps]);
+  }, [version, depsKey]);
 
   return state;
 }

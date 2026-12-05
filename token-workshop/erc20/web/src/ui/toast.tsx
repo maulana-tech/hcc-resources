@@ -31,7 +31,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     () => ({
       push: (t) => {
         const id = nextId++;
-        setToasts((all) => [...all.slice(-3), { ...t, id }]);
+        setToasts((all) => [...all.slice(-2), { ...t, id }]);
         scheduleDismiss(id, t.kind);
         return id;
       },
@@ -46,17 +46,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={api}>
       {children}
-      <ol
-        aria-live="polite"
-        className="fixed right-4 bottom-24 z-50 grid w-[min(24rem,calc(100vw-2rem))] gap-2 lg:bottom-4"
-      >
+      <ol className="pointer-events-none fixed inset-x-3 top-[4.5rem] z-50 grid gap-2 lg:inset-x-auto lg:top-20 lg:right-10 lg:w-[23rem]">
         {toasts.map((t) => {
           const link = t.hash ? explorerTx(t.hash) : undefined;
+          const accent = t.kind === "pending" ? "border-l-(--signal)" : t.kind === "success" ? "border-l-(--ok)" : "border-l-(--err)";
           return (
             <li
               key={t.id}
+              data-toast
               data-kind={t.kind}
-              className="flex gap-3 border border-(--dash-line-strong) bg-(--dash-surface) p-4 text-sm"
+              role={t.kind === "error" ? "alert" : "status"}
+              className={`toast-in pointer-events-auto flex gap-3 rounded-xl border-l-[3px] bg-(--dash-surface) p-4 text-sm shadow-[0_8px_24px_rgb(21_19_16/0.14)] ring-1 ring-(--dash-line-strong) ${accent}`}
             >
               <span className="mt-0.5 shrink-0">
                 {t.kind === "pending" ? (

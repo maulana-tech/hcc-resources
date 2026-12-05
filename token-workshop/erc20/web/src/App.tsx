@@ -1,21 +1,46 @@
-import { ArrowDownLeft, ArrowUpRight, PlusCircle } from "lucide-react";
+import { PlusCircle } from "lucide-react";
 import { useState } from "react";
 import { type Address, maxUint256 } from "viem";
 import { abi } from "./abi";
 import { contractAddress, fromBlock, isLocal } from "./lib/chain";
-import { asAddress, formatAmount, parseAmount, sameAddress, shortAddress } from "./lib/format";
+import { formatAmount, readAddress, readAmount, sameAddress, shortAddress } from "./lib/format";
 import { useRead, useWallet } from "./lib/wallet";
-import { AddressText, Code, ContractGate, Field, Notice, PageHeader, Practice, Stat, TextInput, Tile, TxForm } from "./ui/components";
+import {
+  AddressField,
+  type AddressSuggestion,
+  AddressText,
+  AmountField,
+  Code,
+  ContractGate,
+  EventLog,
+  type EventRow,
+  Field,
+  firstBlocker,
+  knownName,
+  Notice,
+  PageHeader,
+  Practice,
+  Segmented,
+  Stat,
+  Tile,
+  TxForm,
+} from "./ui/components";
 import { Shell } from "./ui/Shell";
-import { buttonSecondary } from "./ui/styles";
+import { buttonSecondary, inset } from "./ui/styles";
 
 const DEPLOY = isLocal
   ? "forge script script/DeployToken.s.sol --rpc-url localhost \\\n  --broadcast --unlocked --sender 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"
   : "forge script script/DeployToken.s.sol --rpc-url sepolia --account deployer \\\n  --skip-simulation --broadcast --verify --verifier etherscan";
 
+const DEV_HINTS = {
+  0: "owner · pegang suplai awal",
+  1: "bukan owner · coba Mint (ditolak)",
+  2: "spender untuk latihan approve",
+};
+
 export function App() {
   return (
-    <Shell standard="erc20">
+    <Shell standard="erc20" devHints={DEV_HINTS}>
       <ContractGate deployCommand={DEPLOY}>
         <TokenPage address={contractAddress!} />
       </ContractGate>
@@ -24,6 +49,22 @@ export function App() {
 }
 
 type TokenInfo = { name: string; symbol: string; decimals: number; totalSupply: bigint; maxSupply: bigint; owner: Address };
+
+/**
+ * useRead yang hanya mengembalikan data milik `key` saat ini.
+ * useRead menyimpan data lama selama memuat ulang; tanpa ini, mengganti alamat
+ * sempat menampilkan angka milik alamat sebelumnya.
+ */
+function useReadFor<T>(key: string, read: () => Promise<T>, deps: readonly unknown[]) {
+  const r = useRead(async () => ({ key, data: await read() }), [key, ...deps]);
+  return r.data?.key === key ? r.data.data : undefined;
+}
+
+/** Nama yang mudah dibaca untuk alamat di tampilan (bukan di kolom input). */
+const nameOf = (a: Address, account?: Address) => knownName(a, account) ?? shortAddress(a);
+
+const allowanceText = (v: bigint | undefined, token: TokenInfo) =>
+  v === undefined ? "…" : v === maxUint256 ? "∞ (unlimited)" : `${formatAmount(v, token.decimals)} ${token.symbol}`;
 
 function TokenPage({ address }: { address: Address }) {
   const { publicClient, account } = useWallet();
@@ -163,22 +204,32 @@ function SupplyTile({ token }: { token: TokenInfo }) {
 }
 
 function TransferTile({ token, address }: { token: TokenInfo; address: Address }) {
-  const { send } = useWallet();
+  const { send, account, publicClient } = useWallet();
   const [to, setTo] = useState("");
   const [amount, setAmount] = useState("");
-  const toAddr = asAddress(to);
-  const value = parseAmount(amount, token.decimals);
+  const toAddr = readAddress(to).address;
+  const value = readAmount(amount, token.decimals).value;
+  const balance = useReadFor(
+    account ?? "",
+    async () => (account ? publicClient.readContract({ address, abi, functionName: "balanceOf", args: [account] }) : undefined),
+    [address],
+  );
 
   return (
-    <Tile title="Kirim token" action={<ArrowUpRight className="size-4 text-(--dash-ash)" aria-hidden />}>
+    <Tile title="Kirim token">
       <TxForm
         submitLabel="Kirim"
-        disabled={!toAddr || value === undefined}
-        footer={<Code>transfer(to, amount)</Code>}
+        call="transfer(to, amount)"
+        blocker={firstBlocker([
+          [!to, "Isi alamat penerima"],
+          [!toAddr, "Alamat penerima belum valid"],
+          [!amount, "Isi jumlah"],
+          [value === undefined, "Jumlah belum valid"],
+        ])}
         onSubmit={async () => {
           if (!toAddr || value === undefined) return;
           const ok = await send({
-            label: `Kirim ${amount} ${token.symbol} ke ${shortAddress(toAddr)}`,
+            label: `Kirim ${formatAmount(value, token.decimals)} ${token.symbol} ke ${nameOf(toAddr, account)}`,
             address,
             abi,
             functionName: "transfer",
@@ -187,27 +238,42 @@ function TransferTile({ token, address }: { token: TokenInfo; address: Address }
           if (ok) setAmount("");
         }}
       >
-        <Field label="Alamat penerima">{(id) => <TextInput id={id} value={to} onChange={(e) => setTo(e.target.value)} placeholder="0x…" />}</Field>
-        <Field label={`Jumlah (${token.symbol})`}>
-          {(id) => <TextInput id={id} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="10" inputMode="decimal" />}
-        </Field>
+        <AddressField label="Alamat penerima" value={to} onChange={setTo} warnSelf />
+        <AmountField
+          label="Jumlah yang dikirim"
+          value={amount}
+          onChange={setAmount}
+          unit={token.symbol}
+          decimals={token.decimals}
+          max={balance}
+          maxLabel="Saldo"
+          overMaxWarning={
+            <>
+              Melebihi saldo: transaksi akan ditolak (<Code>ERC20InsufficientBalance</Code>)
+            </>
+          }
+        />
       </TxForm>
     </Tile>
   );
 }
 
+type ApproveMode = "amount" | "unlimited";
+
 function ApproveTile({ token, address }: { token: TokenInfo; address: Address }) {
   const { send, account, publicClient } = useWallet();
   const [spender, setSpender] = useState("");
   const [amount, setAmount] = useState("");
-  const [unlimited, setUnlimited] = useState(false);
-  const spenderAddr = asAddress(spender);
-  const value = unlimited ? maxUint256 : parseAmount(amount, token.decimals);
+  const [mode, setMode] = useState<ApproveMode>("amount");
+  const spenderAddr = readAddress(spender).address;
+  const unlimited = mode === "unlimited";
+  const value = unlimited ? maxUint256 : readAmount(amount, token.decimals).value;
 
-  const allowance = useRead(
+  const allowance = useReadFor(
+    `${account}-${spenderAddr}`,
     async () =>
       account && spenderAddr ? publicClient.readContract({ address, abi, functionName: "allowance", args: [account, spenderAddr] }) : undefined,
-    [account, spenderAddr, address],
+    [address],
   );
 
   const approve = (v: bigint, label: string) =>
@@ -217,40 +283,62 @@ function ApproveTile({ token, address }: { token: TokenInfo; address: Address })
     <Tile title="Beri izin (approve)">
       <TxForm
         submitLabel="Approve"
-        disabled={!spenderAddr || value === undefined}
-        footer={<Code>approve(spender, amount)</Code>}
+        call="approve(spender, amount)"
+        blocker={firstBlocker([
+          [!spender, "Isi alamat spender"],
+          [!spenderAddr, "Alamat spender belum valid"],
+          [!unlimited && !amount, "Isi batas izin"],
+          [value === undefined, "Batas izin belum valid"],
+        ])}
         onSubmit={() =>
-          approve(value!, unlimited ? `Izin UNLIMITED untuk ${shortAddress(spender)}` : `Izinkan ${shortAddress(spender)} memakai ${amount} ${token.symbol}`)
+          approve(
+            value!,
+            unlimited
+              ? `Izin UNLIMITED untuk ${nameOf(spenderAddr!, account)}`
+              : `Izinkan ${nameOf(spenderAddr!, account)} memakai ${formatAmount(value!, token.decimals)} ${token.symbol}`,
+          )
         }
       >
-        <Field label="Spender (yang diberi izin)">
-          {(id) => <TextInput id={id} value={spender} onChange={(e) => setSpender(e.target.value)} placeholder="0x…" />}
-        </Field>
-        <Field label={`Batas izin (${token.symbol})`}>
-          {(id) => (
-            <TextInput id={id} value={unlimited ? "∞" : amount} disabled={unlimited} onChange={(e) => setAmount(e.target.value)} placeholder="10" inputMode="decimal" />
+        <AddressField label="Spender (yang diberi izin)" value={spender} onChange={setSpender} />
+        <Field group label="Jenis izin">
+          {(_id, a11y) => (
+            <Segmented<ApproveMode>
+              aria-labelledby={a11y.labelId}
+              value={mode}
+              onChange={setMode}
+              options={[
+                { value: "amount", label: "Jumlah tertentu" },
+                { value: "unlimited", label: "Unlimited ∞" },
+              ]}
+            />
           )}
         </Field>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={unlimited} onChange={(e) => setUnlimited(e.target.checked)} /> Izin unlimited (type(uint256).max)
-        </label>
-        {unlimited ? <Notice tone="warn">Izin unlimited tidak pernah berkurang. Kalau spender diretas, seluruh saldomu bisa dikuras.</Notice> : null}
-        {spenderAddr && account ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <span>
-              <span className="text-(--dash-ash)">allowance sekarang: </span>
-              <strong className="tabular-nums">
-                {allowance.data === undefined ? "…" : allowance.data === maxUint256 ? "∞ (unlimited)" : `${formatAmount(allowance.data, token.decimals)} ${token.symbol}`}
-              </strong>
-            </span>
-            {allowance.data ? (
-              <button type="button" className="cursor-pointer text-xs font-semibold text-(--err) underline-offset-2 hover:underline" onClick={() => void approve(0n, `Cabut izin ${shortAddress(spender)}`)}>
-                Cabut izin (approve 0)
-              </button>
-            ) : null}
-          </div>
-        ) : null}
+        {unlimited ? (
+          <Notice tone="warn">
+            Izin unlimited memakai <Code>type(uint256).max</Code> dan tidak pernah berkurang. Kalau spender diretas, seluruh saldomu bisa dikuras.
+          </Notice>
+        ) : (
+          <AmountField label="Batas izin" value={amount} onChange={setAmount} unit={token.symbol} decimals={token.decimals} />
+        )}
       </TxForm>
+      {spenderAddr && account ? (
+        <div className={`${inset} mt-4 grid gap-3 px-3 py-3`}>
+          <p className="text-sm">
+            <span className="text-(--dash-ash)">Izin sekarang untuk {nameOf(spenderAddr, account)}: </span>
+            <strong className="tabular-nums">{allowanceText(allowance, token)}</strong>
+          </p>
+          <TxForm
+            submitLabel="Cabut izin (approve 0)"
+            tone="danger"
+            call="approve(spender, 0)"
+            blocker={firstBlocker([
+              [allowance === undefined, "Memeriksa izin…"],
+              [allowance === 0n, "Izin sudah 0"],
+            ])}
+            onSubmit={() => approve(0n, `Cabut izin ${nameOf(spenderAddr, account)}`)}
+          />
+        </div>
+      ) : null}
     </Tile>
   );
 }
@@ -260,26 +348,69 @@ function SpendTile({ token, address }: { token: TokenInfo; address: Address }) {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [amount, setAmount] = useState("");
-  const fromAddr = asAddress(from);
-  const toAddr = asAddress(to);
-  const value = parseAmount(amount, token.decimals);
+  const fromAddr = readAddress(from).address;
+  const toAddr = readAddress(to).address;
+  const value = readAmount(amount, token.decimals).value;
 
-  const allowance = useRead(
+  const allowance = useReadFor(
+    `${fromAddr}-${account}`,
     async () => (account && fromAddr ? publicClient.readContract({ address, abi, functionName: "allowance", args: [fromAddr, account] }) : undefined),
-    [account, fromAddr, address],
+    [address],
   );
 
+  // Siapa saja yang izinnya ke akun ini masih di atas 0. Pemilik dicari dari event Approval,
+  // lalu sisa izinnya dibaca ulang dengan allowance(): transferFrom mengurangi izin tanpa event Approval baru.
+  const grants = useReadFor(
+    account ?? "",
+    async () => {
+      if (!account) return [];
+      const logs = await publicClient.getContractEvents({ address, abi, eventName: "Approval", args: { spender: account }, fromBlock });
+      const owners = [...new Set(logs.map((l) => l.args.owner).filter((o): o is Address => !!o))];
+      const current = await Promise.all(
+        owners.map(async (owner) => ({
+          owner,
+          value: await publicClient.readContract({ address, abi, functionName: "allowance", args: [owner, account] }),
+        })),
+      );
+      return current.filter((g) => g.value > 0n);
+    },
+    [address],
+  );
+
+  const suggestions: AddressSuggestion[] = (grants ?? []).map((g) => ({
+    label: nameOf(g.owner, account),
+    address: g.owner,
+    sub: `izin ${allowanceText(g.value, token)}`,
+  }));
+
+  const fromHint = !account
+    ? undefined
+    : grants === undefined
+      ? "Mencari siapa yang memberi izin ke akun ini…"
+      : grants.length === 0
+        ? "Belum ada yang memberi izin ke akun ini. Minta owner approve dulu di tile sebelah."
+        : `Sudah memberi izin ke akun ini: ${grants.map((g) => `${nameOf(g.owner, account)} (${allowanceText(g.value, token)})`).join(", ")}`;
+
+  const unlimited = allowance === maxUint256;
+
   return (
-    <Tile title="Pakai izin (transferFrom)" action={<ArrowDownLeft className="size-4 text-(--dash-ash)" aria-hidden />}>
+    <Tile title="Pakai izin (transferFrom)">
       <p className="mb-3 text-sm leading-6 text-(--dash-ash)">Sebagai spender, pindahkan token milik orang yang sudah memberi izin kepadamu.</p>
       <TxForm
         submitLabel="Pindahkan"
-        disabled={!fromAddr || !toAddr || value === undefined}
-        footer={<Code>transferFrom(from, to, amount)</Code>}
+        call="transferFrom(from, to, amount)"
+        blocker={firstBlocker([
+          [!from, "Isi alamat pemilik token"],
+          [!fromAddr, "Alamat pemilik belum valid"],
+          [!to, "Isi alamat penerima"],
+          [!toAddr, "Alamat penerima belum valid"],
+          [!amount, "Isi jumlah"],
+          [value === undefined, "Jumlah belum valid"],
+        ])}
         onSubmit={async () => {
           if (!fromAddr || !toAddr || value === undefined) return;
           const ok = await send({
-            label: `transferFrom ${amount} ${token.symbol} dari ${shortAddress(fromAddr)}`,
+            label: `transferFrom ${formatAmount(value, token.decimals)} ${token.symbol} dari ${nameOf(fromAddr, account)}`,
             address,
             abi,
             functionName: "transferFrom",
@@ -288,20 +419,23 @@ function SpendTile({ token, address }: { token: TokenInfo; address: Address }) {
           if (ok) setAmount("");
         }}
       >
-        <Field
-          label="Dari (pemilik token)"
-          hint={
-            fromAddr && account
-              ? `Izin untukmu: ${allowance.data === undefined ? "…" : allowance.data === maxUint256 ? "∞" : `${formatAmount(allowance.data, token.decimals)} ${token.symbol}`}`
-              : undefined
+        <AddressField label="Dari (pemilik token)" value={from} onChange={setFrom} suggestions={suggestions} hint={fromHint} />
+        <AddressField label="Ke (penerima)" value={to} onChange={setTo} />
+        <AmountField
+          label="Jumlah yang dipindahkan"
+          value={amount}
+          onChange={setAmount}
+          unit={token.symbol}
+          decimals={token.decimals}
+          max={unlimited ? undefined : allowance}
+          maxLabel="Izin untukmu"
+          hint={unlimited ? "Izin untukmu: ∞ (unlimited)" : undefined}
+          overMaxWarning={
+            <>
+              Melebihi izin: akan ditolak dengan <Code>ERC20InsufficientAllowance</Code>
+            </>
           }
-        >
-          {(id) => <TextInput id={id} value={from} onChange={(e) => setFrom(e.target.value)} placeholder="0x…" />}
-        </Field>
-        <Field label="Ke">{(id) => <TextInput id={id} value={to} onChange={(e) => setTo(e.target.value)} placeholder="0x…" />}</Field>
-        <Field label={`Jumlah (${token.symbol})`}>
-          {(id) => <TextInput id={id} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="5" inputMode="decimal" />}
-        </Field>
+        />
       </TxForm>
     </Tile>
   );
@@ -311,13 +445,14 @@ function MintTile({ token, address, isOwner }: { token: TokenInfo; address: Addr
   const { send, account } = useWallet();
   const [to, setTo] = useState("");
   const [amount, setAmount] = useState("");
-  const toAddr = asAddress(to) ?? (to === "" ? account : undefined);
-  const value = parseAmount(amount, token.decimals);
+  const toAddr = to === "" ? account : readAddress(to).address;
+  const value = readAmount(amount, token.decimals).value;
   const left = token.maxSupply - token.totalSupply;
+  const willRevert = !!account && !isOwner;
 
   return (
     <Tile title="Mint (khusus owner)">
-      {account && !isOwner ? (
+      {willRevert ? (
         <div className="mb-3">
           <Notice tone="warn">
             Akun ini bukan owner. Silakan coba: transaksi akan ditolak dengan <Code>OwnableUnauthorizedAccount</Code>, karena{" "}
@@ -326,82 +461,88 @@ function MintTile({ token, address, isOwner }: { token: TokenInfo; address: Addr
         </div>
       ) : null}
       <TxForm
-        submitLabel="Mint"
-        disabled={!toAddr || value === undefined}
-        footer={<Code>mint(to, amount)</Code>}
+        submitLabel={willRevert ? "Coba mint (akan ditolak)" : "Mint"}
+        tone={willRevert ? "secondary" : "primary"}
+        call="mint(to, amount)"
+        blocker={firstBlocker([
+          [!toAddr, "Alamat penerima belum valid"],
+          [!amount, "Isi jumlah"],
+          [value === undefined, "Jumlah belum valid"],
+        ])}
         onSubmit={async () => {
           if (!toAddr || value === undefined) return;
-          const ok = await send({ label: `Mint ${amount} ${token.symbol}`, address, abi, functionName: "mint", args: [toAddr, value] });
+          const ok = await send({
+            label: `Mint ${formatAmount(value, token.decimals)} ${token.symbol} ke ${nameOf(toAddr, account)}`,
+            address,
+            abi,
+            functionName: "mint",
+            args: [toAddr, value],
+          });
           if (ok) setAmount("");
         }}
       >
-        <Field label="Penerima" hint="Kosongkan untuk mint ke akunmu sendiri.">
-          {(id) => <TextInput id={id} value={to} onChange={(e) => setTo(e.target.value)} placeholder={account ?? "0x…"} />}
-        </Field>
-        <Field label={`Jumlah (${token.symbol})`} hint={`Sisa kuota: ${formatAmount(left, token.decimals)} ${token.symbol}. Lebih dari itu → MaxSupplyExceeded.`}>
-          {(id) => <TextInput id={id} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="1000" inputMode="decimal" />}
-        </Field>
+        <AddressField label="Penerima mint" value={to} onChange={setTo} emptyIsSelf />
+        <AmountField
+          label="Jumlah yang di-mint"
+          value={amount}
+          onChange={setAmount}
+          unit={token.symbol}
+          decimals={token.decimals}
+          max={left}
+          maxLabel="Sisa kuota"
+          overMaxWarning={
+            <>
+              Melebihi sisa kuota → <Code>MaxSupplyExceeded</Code>
+            </>
+          }
+        />
       </TxForm>
     </Tile>
   );
 }
 
-type Activity = { key: string; kind: "Transfer" | "Approval"; block: bigint; from: Address; to: Address; value: bigint };
+const ZERO = "0x0000000000000000000000000000000000000000";
 
 function ActivityTile({ token, address }: { token: TokenInfo; address: Address }) {
   const { publicClient, account } = useWallet();
-  const activity = useRead<Activity[]>(async () => {
+  const activity = useRead(async () => {
     const [transfers, approvals] = await Promise.all([
       publicClient.getContractEvents({ address, abi, eventName: "Transfer", fromBlock }),
       publicClient.getContractEvents({ address, abi, eventName: "Approval", fromBlock }),
     ]);
-    const rows: Activity[] = [
-      ...transfers.map((l) => ({ key: `${l.transactionHash}-${l.logIndex}`, kind: "Transfer" as const, block: l.blockNumber, from: l.args.from!, to: l.args.to!, value: l.args.value! })),
-      ...approvals.map((l) => ({ key: `${l.transactionHash}-${l.logIndex}`, kind: "Approval" as const, block: l.blockNumber, from: l.args.owner!, to: l.args.spender!, value: l.args.value! })),
+    const rows = [
+      ...transfers.map((l) => ({ key: `${l.transactionHash}-${l.logIndex}`, kind: "Transfer" as const, block: l.blockNumber, index: l.logIndex, from: l.args.from!, to: l.args.to!, value: l.args.value! })),
+      ...approvals.map((l) => ({ key: `${l.transactionHash}-${l.logIndex}`, kind: "Approval" as const, block: l.blockNumber, index: l.logIndex, from: l.args.owner!, to: l.args.spender!, value: l.args.value! })),
     ];
-    return rows.sort((a, b) => Number(b.block - a.block)).slice(0, 12);
+    return rows.sort((a, b) => Number(b.block - a.block) || b.index - a.index).slice(0, 12);
   }, [address]);
 
-  const zero = "0x0000000000000000000000000000000000000000";
-  const label = (a: Address) => (a === zero ? "0x0 (mint)" : sameAddress(a, account) ? "kamu" : shortAddress(a));
+  const label = (a: Address) => (a === ZERO ? "0x0 (mint)" : sameAddress(a, account) ? "kamu" : nameOf(a));
+
+  const rows: EventRow[] | undefined = activity.data?.map((r) => ({
+    key: r.key,
+    block: r.block,
+    kind: r.kind,
+    tone: r.kind === "Approval" ? "signal" : "default",
+    from: <span title={r.from}>{label(r.from)}</span>,
+    to: <span title={r.to}>{label(r.to)}</span>,
+    detail: `${r.kind === "Approval" && r.value === maxUint256 ? "∞" : formatAmount(r.value, token.decimals)} ${token.symbol}`,
+  }));
 
   return (
     <Tile title="Riwayat event" className="lg:col-span-3">
-      {activity.data?.length ? (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[36rem] text-left text-sm">
-            <thead className="text-xs text-(--dash-ash)">
-              <tr className="border-b border-(--dash-line)">
-                <th className="py-2 pr-4 font-semibold">Blok</th>
-                <th className="py-2 pr-4 font-semibold">Event</th>
-                <th className="py-2 pr-4 font-semibold">Dari / owner</th>
-                <th className="py-2 pr-4 font-semibold">Ke / spender</th>
-                <th className="py-2 text-right font-semibold">Jumlah</th>
-              </tr>
-            </thead>
-            <tbody>
-              {activity.data.map((r) => (
-                <tr key={r.key} className="border-b border-(--dash-line) last:border-0">
-                  <td className="py-2.5 pr-4 font-mono text-xs text-(--dash-ash)">{r.block.toString()}</td>
-                  <td className="py-2.5 pr-4">
-                    <span className={`font-semibold ${r.kind === "Approval" ? "text-(--signal-ink)" : ""}`}>{r.kind}</span>
-                  </td>
-                  <td className="py-2.5 pr-4 font-mono text-xs">{label(r.from)}</td>
-                  <td className="py-2.5 pr-4 font-mono text-xs">{label(r.to)}</td>
-                  <td className="py-2.5 text-right tabular-nums">
-                    {r.kind === "Approval" && r.value === maxUint256 ? "∞" : formatAmount(r.value, token.decimals)} {token.symbol}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <p className="text-sm text-(--dash-ash)">{activity.error ?? (activity.loading ? "Membaca event…" : "Belum ada event.")}</p>
-      )}
-      <p className="mt-3 text-xs text-(--dash-ash)">
-        Dibaca dari log <Code>Transfer</Code> dan <Code>Approval</Code> yang dipancarkan contract, mulai blok {fromBlock.toString()}.
-      </p>
+      <EventLog
+        rows={rows}
+        loading={activity.loading}
+        error={activity.error}
+        columns={{ from: "Dari / owner", to: "Ke / spender", detail: "Jumlah" }}
+        empty="Belum ada event."
+        footnote={
+          <>
+            Dibaca dari log <Code>Transfer</Code> dan <Code>Approval</Code> yang dipancarkan contract, mulai blok {fromBlock.toString()}.
+          </>
+        }
+      />
     </Tile>
   );
 }

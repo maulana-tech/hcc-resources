@@ -1,0 +1,7 @@
+# Semua file teks memakai akhir baris LF di semua OS, termasuk Windows.
+* text=auto eol=lf
+
+# File biner: jangan diubah.
+*.woff2 binary
+*.png binary
+*.jpg binary

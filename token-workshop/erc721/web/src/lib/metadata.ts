@@ -24,7 +24,7 @@ export const erc1155Uri = (template: string, id: bigint) => template.replaceAll(
 
 const cache = new Map<string, Promise<Metadata>>();
 
-function fetchMetadata(uri: string): Promise<Metadata> {
+export function fetchMetadata(uri: string): Promise<Metadata> {
   const url = resolveUri(uri);
   let pending = cache.get(url);
   if (!pending) {

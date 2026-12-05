@@ -96,9 +96,6 @@
   button {
     font: inherit;
   }
-  :is(input[type="checkbox"], input[type="radio"]) {
-    accent-color: var(--dash-fg);
-  }
 }
 
 @layer components {
@@ -137,5 +134,21 @@
   .ledger > * {
     min-width: 0;
     background: var(--dash-surface);
+  }
+}
+
+/* Toast muncul sedikit bergeser dari atas. */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.toast-in {
+  animation: toast-in 160ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast-in {
+    animation: none;
   }
 }

@@ -1,10 +1,11 @@
-import { Check, ChevronDown, Copy, Layers, LogOut, Moon, Sparkles, Sun, Wallet, Coins } from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Menu } from "@base-ui/react/menu";
+import { Check, ChevronDown, Coins, Copy, ExternalLink, Layers, LogOut, Moon, Sparkles, Sun, Wallet } from "lucide-react";
+import { type ReactNode, useEffect, useState } from "react";
 import { chain, DEV_ACCOUNTS, isLocal, STANDARDS, type StandardId } from "../lib/chain";
 import { shortAddress } from "../lib/format";
 import { useWallet } from "../lib/wallet";
 import { DitherField } from "./DitherField";
-import { buttonPrimary, buttonSecondary, chip, focusRing, iconButton } from "./styles";
+import { buttonPrimary, buttonSecondary, chip, focusRing, iconButton, menuItem, popup } from "./styles";
 
 const ICONS: Record<StandardId, typeof Coins> = { erc20: Coins, erc721: Sparkles, erc1155: Layers };
 const MODE_KEY = "token-workshop.mode";
@@ -23,7 +24,16 @@ function useMode() {
   return { mode, toggle: () => setMode((m) => (m === "dark" ? "light" : "dark")) };
 }
 
-export function Shell({ standard, children }: { standard: StandardId; children: ReactNode }) {
+/** `devHints` menjelaskan peran tiap akun Anvil di latihan app ini, misalnya { 1: "bukan owner · coba Mint" }. */
+export function Shell({
+  standard,
+  devHints = {},
+  children,
+}: {
+  standard: StandardId;
+  devHints?: Partial<Record<number, string>>;
+  children: ReactNode;
+}) {
   const { mode, toggle } = useMode();
   const current = STANDARDS.find((s) => s.id === standard)!;
   const dither = mode === "dark" ? { light: "#151310", dark: "#1c5f94" } : { light: "#faf7f0", dark: "#5ea6e5" };
@@ -57,7 +67,7 @@ export function Shell({ standard, children }: { standard: StandardId; children: 
                         }`}
                       >
                         <Icon className="size-[1.125rem]" strokeWidth={1.6} aria-hidden />
-                        <span className="pointer-events-none absolute left-12 z-20 hidden border border-(--dash-line-strong) bg-(--dash-surface) px-2 py-1 text-xs font-semibold whitespace-nowrap text-(--dash-fg) group-hover:block">
+                        <span className="pointer-events-none absolute left-12 z-20 hidden border border-(--dash-line-strong) bg-(--dash-surface) px-2 py-1 text-xs font-semibold whitespace-nowrap text-(--dash-fg) group-hover:block group-focus-visible:block">
                           {s.label} · {s.name}
                         </span>
                       </a>
@@ -76,7 +86,10 @@ export function Shell({ standard, children }: { standard: StandardId; children: 
           <header className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:pr-10 lg:pl-6">
             <div className="flex min-w-0 items-center gap-3">
               <img src="/favicon.svg" alt="" className="size-7 lg:hidden" />
-              <span className="tile-title truncate">Token Workshop · {current.label}</span>
+              <span className="tile-title hidden truncate min-[430px]:inline">
+                <span className="hidden sm:inline">Token Workshop · </span>
+                {current.label}
+              </span>
               <span className={chip}>
                 <span className={`size-1.5 rounded-full ${isLocal ? "bg-(--signal)" : "bg-(--ok)"}`} aria-hidden />
                 {chain.name}
@@ -86,7 +99,7 @@ export function Shell({ standard, children }: { standard: StandardId; children: 
               <button type="button" className={`${iconButton} lg:hidden`} onClick={toggle} aria-label="Ganti mode terang/gelap">
                 {mode === "dark" ? <Sun aria-hidden /> : <Moon aria-hidden />}
               </button>
-              <WalletButton />
+              <WalletButton devHints={devHints} />
             </div>
           </header>
 
@@ -96,7 +109,7 @@ export function Shell({ standard, children }: { standard: StandardId; children: 
 
       <nav
         aria-label="Standar token"
-        className="fixed right-3 bottom-3 left-3 z-40 grid grid-cols-3 border border-(--dash-line-solid) bg-(--dash-surface) lg:hidden"
+        className="fixed right-3 bottom-3 left-3 z-40 grid grid-cols-3 gap-1 border border-(--dash-line-solid) bg-(--dash-surface) p-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgb(21_19_16/0.08)] lg:hidden"
       >
         {STANDARDS.map((s) => {
           const Icon = ICONS[s.id];
@@ -106,7 +119,9 @@ export function Shell({ standard, children }: { standard: StandardId; children: 
               key={s.id}
               href={s.href}
               aria-current={active ? "page" : undefined}
-              className={`flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold ${active ? "text-(--dash-fg)" : "text-(--dash-ash)"}`}
+              className={`flex flex-col items-center gap-1 rounded-(--dash-radius-sm) py-2 text-[11px] font-semibold ${focusRing} ${
+                active ? "bg-(--dash-fg) text-(--dash-surface)" : "text-(--dash-ash) hover:text-(--dash-fg)"
+              }`}
             >
               <Icon className="size-4" strokeWidth={1.6} aria-hidden />
               {s.label}
@@ -118,23 +133,9 @@ export function Shell({ standard, children }: { standard: StandardId; children: 
   );
 }
 
-function WalletButton() {
+function WalletButton({ devHints }: { devHints: Partial<Record<number, string>> }) {
   const { account, connection, hasInjected, wrongChain, connectInjected, connectDev, disconnect, switchChain } = useWallet();
-  const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false);
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("mousedown", close);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [open]);
 
   if (wrongChain) {
     return (
@@ -144,69 +145,96 @@ function WalletButton() {
     );
   }
 
-  const devLabel = connection?.kind === "dev" ? DEV_ACCOUNTS[connection.index].label : undefined;
-  const item =
-    "flex w-full cursor-pointer items-center gap-2 px-3 py-2.5 text-left text-sm hover:bg-(--dash-tint) disabled:cursor-not-allowed disabled:opacity-40";
+  const dev = connection?.kind === "dev" ? DEV_ACCOUNTS[connection.index] : undefined;
+  const name = dev ? dev.name : account ? "Wallet browser" : undefined;
 
   return (
-    <div className="relative" ref={ref}>
-      <button
-        type="button"
-        className={account ? buttonSecondary : buttonPrimary}
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        aria-haspopup="menu"
-      >
+    <Menu.Root>
+      <Menu.Trigger className={`${account ? buttonSecondary : buttonPrimary} data-popup-open:border-(--dash-fg)`}>
         <Wallet aria-hidden />
-        {account ? <span className="font-mono normal-case tracking-normal">{shortAddress(account)}</span> : "Hubungkan"}
+        {account ? (
+          <span className="flex items-center gap-1.5 normal-case tracking-normal">
+            <span>{name}</span>
+            <span className="hidden font-mono text-(--dash-ash) sm:inline">{shortAddress(account)}</span>
+          </span>
+        ) : (
+          "Hubungkan"
+        )}
         <ChevronDown aria-hidden />
-      </button>
-      {open ? (
-        <div role="menu" className="absolute right-0 z-50 mt-2 w-72 border border-(--dash-line-strong) bg-(--dash-surface) py-1">
-          {account ? (
-            <div className="border-b border-(--dash-line) px-3 py-2.5">
-              <p className="tile-title">{devLabel ?? "Wallet browser"}</p>
-              <button
-                type="button"
-                className="mt-1 flex cursor-pointer items-center gap-1.5 font-mono text-xs text-(--dash-fg)/80 hover:text-(--dash-fg)"
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Positioner className="z-50 outline-none" align="end" sideOffset={6}>
+          <Menu.Popup className={`${popup} w-[min(21rem,calc(100vw-1.5rem))]`}>
+            {account ? (
+              <div className="mb-1 border-b border-(--dash-line) px-2.5 pt-1.5 pb-2.5">
+                <p className="text-sm font-semibold">{dev ? dev.label : "Wallet browser"}</p>
+                <p className="mt-0.5 font-mono text-xs break-all text-(--dash-ash)">{account}</p>
+              </div>
+            ) : null}
+            {account ? (
+              <Menu.Item
+                className={menuItem}
+                closeOnClick={false}
                 onClick={() => {
                   void navigator.clipboard.writeText(account);
                   setCopied(true);
                   setTimeout(() => setCopied(false), 1500);
                 }}
               >
-                {account} {copied ? <Check className="size-3.5 shrink-0" /> : <Copy className="size-3.5 shrink-0" />}
-              </button>
-            </div>
-          ) : null}
-          <button type="button" role="menuitem" className={item} onClick={() => { setOpen(false); void connectInjected(); }} disabled={!hasInjected}>
-            <Wallet className="size-4" aria-hidden /> {hasInjected ? "Wallet browser (MetaMask, dll.)" : "Wallet browser tidak terpasang"}
-          </button>
-          {isLocal ? (
-            <>
-              <p className="tile-title px-3 pt-3 pb-1">Akun dev Anvil (lokal saja)</p>
-              {DEV_ACCOUNTS.map((dev, i) => (
-                <button
-                  key={dev.address}
-                  type="button"
-                  role="menuitem"
-                  className={item}
-                  onClick={() => { connectDev(i); setOpen(false); }}
+                {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+                {copied ? "Disalin" : "Salin alamat"}
+              </Menu.Item>
+            ) : null}
+            {isLocal ? (
+              <Menu.Group>
+                <Menu.GroupLabel className="px-2.5 pt-2 pb-1 text-xs font-semibold text-(--dash-ash)">
+                  Akun latihan (Anvil lokal)
+                </Menu.GroupLabel>
+                <Menu.RadioGroup
+                  value={connection?.kind === "dev" ? connection.index : null}
+                  onValueChange={(i: number) => connectDev(i)}
                 >
-                  <span className={`size-2 rounded-full ${connection?.kind === "dev" && connection.index === i ? "bg-(--signal)" : "bg-(--dash-line-strong)"}`} aria-hidden />
-                  <span className="flex-1">{dev.label}</span>
-                  <span className="font-mono text-xs text-(--dash-ash)">{shortAddress(dev.address)}</span>
-                </button>
-              ))}
-            </>
-          ) : null}
-          {account ? (
-            <button type="button" role="menuitem" className={`${item} border-t border-(--dash-line) text-(--err)`} onClick={() => { disconnect(); setOpen(false); }}>
-              <LogOut className="size-4" aria-hidden /> Putuskan
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-    </div>
+                  {DEV_ACCOUNTS.map((d, i) => (
+                    <Menu.RadioItem key={d.address} value={i} closeOnClick className={menuItem}>
+                      <span className="flex size-4 shrink-0 items-center justify-center">
+                        <Menu.RadioItemIndicator>
+                          <Check className="size-4" aria-hidden />
+                        </Menu.RadioItemIndicator>
+                      </span>
+                      <span className="grid min-w-0 flex-1">
+                        <span className="font-semibold">{d.label}</span>
+                        {devHints[i] ? <span className="truncate text-xs text-(--dash-ash)">{devHints[i]}</span> : null}
+                      </span>
+                      <span className="font-mono text-xs text-(--dash-ash)">{shortAddress(d.address)}</span>
+                    </Menu.RadioItem>
+                  ))}
+                </Menu.RadioGroup>
+              </Menu.Group>
+            ) : null}
+            {hasInjected || !isLocal ? <Menu.Separator className="my-1 h-px bg-(--dash-line)" /> : null}
+            {hasInjected ? (
+              <Menu.Item className={menuItem} onClick={() => void connectInjected()}>
+                <Wallet className="size-4" aria-hidden />
+                <span className="flex-1">Wallet browser (MetaMask, dll.)</span>
+                {connection?.kind === "injected" ? <Check className="size-4" aria-hidden /> : null}
+              </Menu.Item>
+            ) : !isLocal ? (
+              <Menu.LinkItem className={menuItem} href="https://metamask.io/download" target="_blank" rel="noreferrer">
+                <ExternalLink className="size-4" aria-hidden />
+                Pasang MetaMask
+              </Menu.LinkItem>
+            ) : null}
+            {account ? (
+              <>
+                <Menu.Separator className="my-1 h-px bg-(--dash-line)" />
+                <Menu.Item className={`${menuItem} text-(--err)`} onClick={disconnect}>
+                  <LogOut className="size-4" aria-hidden /> Putuskan
+                </Menu.Item>
+              </>
+            ) : null}
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.Root>
   );
 }

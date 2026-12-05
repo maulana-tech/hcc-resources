@@ -18,23 +18,29 @@ Setup awal (Foundry, Node.js, clone dengan submodule) ada di [README utama](../R
 
 ```bash
 forge build
-forge test          # 6 test
+forge test
 ```
+
+Hasil yang diharapkan: 6 test lulus.
 
 ## Jalankan lokal dengan UI
 
-```bash
-# terminal 1
-anvil
+Di Windows, jalankan semua perintah di **Git Bash**. Pastikan `npm install` sudah dijalankan di `web/` ([README utama, Langkah 1.4](../README.md#14-pasang-dependensi-ui)).
 
-# terminal 2, dari folder erc1155/
-forge script script/DeployItems.s.sol --rpc-url localhost --broadcast \
-  --unlocked --sender 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
-cd web
-npm install
-npm run use:local
-npm run dev         # http://localhost:4155
+**Terminal 1:** jalankan blockchain lokal dan biarkan tetap berjalan.
+
+```bash
+anvil
 ```
+
+**Terminal 2:** buka terminal baru dan masuk ke folder `erc1155/` di clone-mu (misalnya `cd ~/hcc-resources/token-workshop/erc1155`, sesuaikan dengan lokasi clone-mu). Deploy contract lalu jalankan UI.
+
+```bash
+forge script script/DeployItems.s.sol --rpc-url localhost --broadcast --unlocked --sender 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
+(cd web && npm run use:local && npm run dev)
+```
+
+Buka <http://localhost:4155>, lalu klik **Hubungkan** dan pilih **Anvil #0 · deployer**. Hentikan server dengan `Ctrl+C`; terminal kembali ke folder `erc1155/`. Kalau Anvil dijalankan ulang, hentikan server dengan `Ctrl+C` lalu ulangi kedua perintah di atas.
 
 Tanpa `ITEMS_URI`, script memakai `http://localhost:4155/metadata/{id}.json`, yaitu metadata contoh yang disajikan `npm run dev`.
 
@@ -43,7 +49,7 @@ Tanpa `ITEMS_URI`, script memakai `http://localhost:4155/metadata/{id}.json`, ya
 | Tile | Fungsi contract |
 | --- | --- |
 | Item di contract ini | `uri(id)` dengan `{id}` diganti hex 64 digit, `balanceOfBatch` |
-| Peran | `hasRole`, `grantRole` dan `revokeRole` untuk `MINTER_ROLE` (khusus admin) |
+| Peran (AccessControl) | `hasRole`, lalu `grantRole` dan `revokeRole` untuk `MINTER_ROLE` lewat tombol **Beri MINTER_ROLE** dan **Cabut MINTER_ROLE** (khusus admin) |
 | Mint satu jenis | `mint(to, id, amount)`, khusus `MINTER_ROLE` |
 | Mint batch | `mintBatch(to, ids, amounts)` |
 | Kirim item | `safeTransferFrom(from, to, id, amount, data)` |
@@ -51,13 +57,37 @@ Tanpa `ITEMS_URI`, script memakai `http://localhost:4155/metadata/{id}.json`, ya
 
 ## Deploy ke Sepolia
 
-Unggah metadata ke IPFS dengan nama file hex 64 digit (lihat `web/public/metadata/`), lalu:
+`ITEMS_URI` opsional. Tanpa itu, metadata hanya terbuka di komputermu. Supaya gambar item tampil untuk semua orang: (1) unggah gambar `web/public/items/ticket.svg` dan `badge.svg` ke IPFS, lalu catat CID-nya. (2) Di salinan file `web/public/metadata/*.json` (nama file hex 64 digit), ganti nilai `image` (`/items/ticket.svg` dan `/items/badge.svg`) menjadi `ipfs://CID_GAMBAR/ticket.svg` dan `ipfs://CID_GAMBAR/badge.svg`. (3) Unggah folder metadata itu ke IPFS. (4) Isi baris `ITEMS_URI=ipfs://CID_METADATA/{id}.json` di `.env` sebelum deploy.
+
+Dari folder `erc1155/` (kalau terminalmu masih di `erc1155/web`, jalankan `cd ..` dulu), salin `.env.example` menjadi `.env`, lalu isi `ETHERSCAN_API_KEY`:
 
 ```bash
-cp .env.example .env    # isi ETHERSCAN_API_KEY
-ITEMS_URI="ipfs://CID/{id}.json" forge script script/DeployItems.s.sol --rpc-url sepolia \
-  --account deployer --skip-simulation --broadcast --verify --verifier etherscan
-cd web && npm run use:sepolia && npm run dev
+cp .env.example .env
+```
+
+Deploy dan verifikasi (password keystore akan diminta):
+
+```bash
+forge script script/DeployItems.s.sol --rpc-url sepolia --account deployer \
+  --skip-simulation --broadcast --verify --verifier etherscan
+```
+
+Hubungkan UI ke contract di Sepolia. Jalankan dari folder `erc1155/`; tanda kurung membuat terminal tetap di `erc1155/` setelah server dihentikan:
+
+```bash
+(cd web && npm install && npm run use:sepolia && npm run dev)
+```
+
+Kalau sebelumnya kamu menambahkan baris `VITE_RPC_URL` ke `web/.env.local`, baris itu tetap dipertahankan oleh `use:sepolia` maupun `use:local`. Hapus barisnya sebelum kembali ke Anvil.
+
+Klik **Hubungkan → Wallet browser (MetaMask, dll.)**. Kalau muncul tombol **Ganti jaringan ke Sepolia**, klik lalu setujui di MetaMask.
+
+Kalau verifikasi gagal, contract tidak perlu di-deploy ulang. Perintah ini meminta password keystore lagi untuk `$(cast wallet address --account deployer)`; kalau prompt macet, ganti seluruh `$(...)` itu dengan alamat deployer-mu:
+
+```bash
+forge verify-contract ALAMAT_CONTRACT src/WorkshopItems.sol:WorkshopItems \
+  --chain sepolia --verifier etherscan --watch \
+  --constructor-args $(cast abi-encode "constructor(address,string)" $(cast wallet address --account deployer) "URI_SAAT_DEPLOY")
 ```
 
 Penjelasan lengkap: [README utama, Langkah 6](../README.md#langkah-6-deploy-dan-verifikasi-di-sepolia).

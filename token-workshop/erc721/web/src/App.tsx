@@ -1,28 +1,54 @@
-import { ImageOff, Send } from "lucide-react";
-import { useMemo, useState } from "react";
-import type { Address } from "viem";
+import { Link as LinkIcon } from "lucide-react";
+import { type ReactNode, useEffect, useState } from "react";
+import { type Address, zeroAddress } from "viem";
 import { abi } from "./abi";
-import { contractAddress, DEV_ACCOUNTS, fromBlock, isLocal } from "./lib/chain";
-import { asAddress, sameAddress, shortAddress } from "./lib/format";
-import { useMetadata } from "./lib/metadata";
+import { contractAddress, fromBlock, isLocal } from "./lib/chain";
+import { readAddress, sameAddress, shortAddress } from "./lib/format";
+import { type Metadata, resolveUri, useMetadata } from "./lib/metadata";
 import { useRead, useWallet } from "./lib/wallet";
-import { AddressText, Code, ContractGate, Field, Notice, PageHeader, Practice, Stat, TextInput, Tile, TxForm } from "./ui/components";
+import {
+  AddressField,
+  AddressText,
+  ChoiceCards,
+  Code,
+  ContractGate,
+  EventLog,
+  type EventRow,
+  Field,
+  firstBlocker,
+  knownName,
+  MetaThumb,
+  Notice,
+  OptionSelect,
+  PageHeader,
+  Practice,
+  Segmented,
+  type SelectOption,
+  Stat,
+  StatusPill,
+  TextInput,
+  Tile,
+  TxForm,
+} from "./ui/components";
 import { Shell } from "./ui/Shell";
-import { chip, field } from "./ui/styles";
+import { chip, inset } from "./ui/styles";
 
 const DEPLOY = isLocal
   ? "forge script script/DeployNFT.s.sol --rpc-url localhost \\\n  --broadcast --unlocked --sender 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"
   : "forge script script/DeployNFT.s.sol --rpc-url sepolia --account deployer \\\n  --skip-simulation --broadcast --verify --verifier etherscan";
 
 const SAMPLES = [
-  { label: "Sertifikat Peserta", path: "/metadata/1.json" },
-  { label: "Sertifikat Mentor", path: "/metadata/2.json" },
-  { label: "Sertifikat Juara", path: "/metadata/3.json" },
-];
+  { value: "0", label: "Peserta", path: "/metadata/1.json" },
+  { value: "1", label: "Mentor", path: "/metadata/2.json" },
+  { value: "2", label: "Juara", path: "/metadata/3.json" },
+] as const;
+type Source = (typeof SAMPLES)[number]["value"] | "custom";
+
+const DEV_HINTS = { 0: "owner contract · boleh mint", 1: "peserta · coba mint (ditolak)", 2: "peserta · calon operator" };
 
 export function App() {
   return (
-    <Shell standard="erc721">
+    <Shell standard="erc721" devHints={DEV_HINTS}>
       <ContractGate deployCommand={DEPLOY}>
         <NftPage address={contractAddress!} />
       </ContractGate>
@@ -32,6 +58,52 @@ export function App() {
 
 type Collection = { name: string; symbol: string; minted: bigint; owner: Address };
 type Token = { id: bigint; owner: Address; uri: string };
+
+/** Nama pendek untuk alamat: "akunmu", "Anvil #1", atau 0x1234…abcd. */
+const who = (a: Address, account?: Address) => knownName(a, account) ?? shortAddress(a);
+
+// Nama NFT untuk daftar pilihan. Hook useMetadata hanya untuk satu URI, jadi di sini metadata dibaca per daftar.
+const nameCache = new Map<string, Promise<string | undefined>>();
+function fetchName(uri: string) {
+  const url = resolveUri(uri);
+  let pending = nameCache.get(url);
+  if (!pending) {
+    pending = fetch(url)
+      .then((r) => (r.ok ? (r.json() as Promise<Metadata>) : undefined))
+      .then((m) => m?.name)
+      .catch(() => undefined);
+    nameCache.set(url, pending);
+  }
+  return pending;
+}
+
+function useMetaNames(uris: string[]): Record<string, string | undefined> {
+  const [names, setNames] = useState<Record<string, string | undefined>>({});
+  const key = [...new Set(uris)].sort().join("\n");
+  useEffect(() => {
+    let alive = true;
+    const list = key ? key.split("\n") : [];
+    // Tiap nama ditampilkan begitu terbaca, jadi satu URI yang lambat tidak menahan yang lain.
+    for (const u of list)
+      void fetchName(u).then((name) => {
+        if (alive) setNames((prev) => (prev[u] === name ? prev : { ...prev, [u]: name }));
+      });
+    return () => {
+      alive = false;
+    };
+  }, [key]);
+  return names;
+}
+
+function useTokenOptions(tokens: Token[], hint: (t: Token, name?: string) => string | undefined): SelectOption<string>[] {
+  const names = useMetaNames(tokens.map((t) => t.uri));
+  return tokens.map((t) => ({
+    value: t.id.toString(),
+    label: `#${t.id}`,
+    hint: hint(t, names[t.uri]),
+    thumb: <MetaThumb uri={t.uri} alt="" />,
+  }));
+}
 
 function NftPage({ address }: { address: Address }) {
   const { publicClient, account } = useWallet();
@@ -61,6 +133,13 @@ function NftPage({ address }: { address: Address }) {
     );
   }, [address]);
 
+  // Galeri hanya membaca 60 token terakhir, jadi jumlah milikmu dibaca langsung dari balanceOf.
+  const balance = useRead(
+    async () => (account ? { account, value: await publicClient.readContract({ ...c, functionName: "balanceOf", args: [account] }) } : undefined),
+    [address, account],
+  );
+  const myBalance = balance.data && sameAddress(balance.data.account, account) ? balance.data.value : undefined;
+
   const col = info.data;
   if (!col) return <p className="text-sm text-(--dash-ash)">{info.error ?? "Membaca contract…"}</p>;
   const list = tokens.data ?? [];
@@ -88,15 +167,15 @@ function NftPage({ address }: { address: Address }) {
         <Tile title="Koleksi">
           <div className="grid grid-cols-2 gap-4">
             <Stat label="Sudah dicetak" value={col.minted.toString()} sub="nextTokenId()" />
-            <Stat label="Milik kamu" value={account ? mine.length : "—"} sub="balanceOf(kamu)" />
+            <Stat label="Milik kamu" value={account ? (myBalance?.toString() ?? "…") : "—"} sub="balanceOf(kamu)" />
           </div>
         </Tile>
+        {/* lg: Mint memakai 2 kolom × 2 baris; Koleksi dan Kirim NFT bertumpuk di kolom pertama. */}
         <MintTile address={address} isOwner={isOwner} nextId={col.minted} />
         <TransferTile address={address} mine={mine} />
         <Gallery tokens={list} loading={tokens.loading} />
-        <ApprovalTile address={address} mine={mine} />
+        <ApprovalTile address={address} tokens={list} mine={mine} />
         <Practice
-          className="lg:col-span-2"
           items={[
             {
               try: <>Sebagai owner contract, mint sertifikat ke {isLocal ? "Anvil #1" : "akun kedua"}.</>,
@@ -111,7 +190,7 @@ function NftPage({ address }: { address: Address }) {
               expect: <>Pemilik di galeri berubah. NFT tidak bisa dipecah: yang pindah selalu satu token utuh.</>,
             },
             {
-              try: <>Dari akun yang bukan pemilik, coba kirim NFT orang lain lewat tab izin.</>,
+              try: <>Dari akun yang bukan pemilik, coba kirim NFT orang lain lewat tile Izin NFT → Pindahkan sebagai operator.</>,
               expect: <>Ditolak dengan <Code>ERC721InsufficientApproval</Code>, kecuali pemilik sudah memberi <Code>approve</Code>.</>,
             },
           ]}
@@ -124,7 +203,9 @@ function NftPage({ address }: { address: Address }) {
 
 function Gallery({ tokens, loading }: { tokens: Token[]; loading: boolean }) {
   const { account } = useWallet();
-  const [onlyMine, setOnlyMine] = useState(false);
+  const [filter, setFilter] = useState<"all" | "mine">("all");
+  const mineCount = tokens.filter((t) => sameAddress(t.owner, account)).length;
+  const onlyMine = filter === "mine" && !!account;
   const shown = onlyMine ? tokens.filter((t) => sameAddress(t.owner, account)) : tokens;
 
   return (
@@ -132,9 +213,22 @@ function Gallery({ tokens, loading }: { tokens: Token[]; loading: boolean }) {
       title="Galeri"
       className="lg:col-span-3"
       action={
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} disabled={!account} /> Milik saya saja
-        </label>
+        <div className="w-72 max-w-full">
+          <Segmented
+            aria-label="Tampilkan NFT"
+            value={onlyMine ? "mine" : "all"}
+            onChange={setFilter}
+            options={[
+              { value: "all", label: `Semua (${tokens.length})` },
+              {
+                value: "mine",
+                label: account ? `Milik kamu (${mineCount})` : "Milik kamu",
+                disabled: !account,
+                title: account ? undefined : "Hubungkan wallet dulu",
+              },
+            ]}
+          />
+        </div>
       }
     >
       {shown.length ? (
@@ -144,7 +238,9 @@ function Gallery({ tokens, loading }: { tokens: Token[]; loading: boolean }) {
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-(--dash-ash)">{loading ? "Membaca token…" : onlyMine ? "Kamu belum punya NFT di koleksi ini." : "Belum ada NFT. Mint yang pertama!"}</p>
+        <div className={`${inset} px-3 py-4 text-sm text-(--dash-ash)`}>
+          {loading ? "Membaca token…" : onlyMine ? "Kamu belum punya NFT di koleksi ini." : "Belum ada NFT. Mint yang pertama!"}
+        </div>
       )}
     </Tile>
   );
@@ -154,25 +250,28 @@ function NftCard({ token }: { token: Token }) {
   const { account } = useWallet();
   const meta = useMetadata(token.uri);
   const yours = sameAddress(token.owner, account);
+  const file = token.uri.split(/[/?#]/).filter(Boolean).pop() ?? token.uri;
   return (
-    <li className="grid content-start border border-(--dash-line-solid) bg-(--dash-bg)">
-      <div className="relative aspect-square bg-(--dash-tint)">
-        {meta.image ? (
-          <img src={meta.image} alt={meta.data?.name ?? `Token #${token.id}`} className="size-full object-cover" />
-        ) : (
-          <div className="flex size-full flex-col items-center justify-center gap-2 p-3 text-center text-xs text-(--dash-ash)">
-            <ImageOff className="size-5" aria-hidden />
-            {meta.error ?? "Memuat metadata…"}
-          </div>
-        )}
-        <span className="absolute top-2 left-2 bg-(--dash-surface) px-2 py-0.5 font-mono text-xs font-semibold">#{token.id.toString()}</span>
-        {yours ? <span className={`${chip} absolute top-2 right-2 border-(--dash-fg) bg-(--dash-fg) text-(--dash-surface)`}>Milik kamu</span> : null}
+    <li className={`grid content-start border border-(--dash-line-solid) bg-(--dash-bg) ${yours ? "ring-2 ring-(--dash-fg)" : ""}`}>
+      <div className="aspect-square bg-(--dash-tint)">
+        <MetaThumb uri={token.uri} alt={meta.data?.name ?? `Token #${token.id}`} />
       </div>
-      <div className="grid gap-1 p-3">
-        <p className="truncate text-sm font-semibold">{meta.data?.name ?? `Token #${token.id}`}</p>
-        <p className="font-mono text-xs text-(--dash-ash)">ownerOf → {yours ? "kamu" : shortAddress(token.owner)}</p>
+      <div className="grid gap-1.5 p-3">
+        <p className="line-clamp-2 text-sm leading-5 font-semibold">
+          #{token.id.toString()} · {meta.data?.name ?? (meta.error ? "Metadata tidak terbaca" : "Memuat…")}
+        </p>
+        <p className="flex flex-wrap items-center gap-1.5 text-xs text-(--dash-ash)">
+          <span className="font-mono">ownerOf</span>
+          {yours ? (
+            <span className={`${chip} border-(--dash-fg) bg-(--dash-fg) text-(--dash-surface)`}>Milik kamu</span>
+          ) : (
+            <span className={`${chip} font-mono normal-case tracking-normal`} title={token.owner}>
+              {who(token.owner, account)}
+            </span>
+          )}
+        </p>
         <p className="truncate font-mono text-[11px] text-(--dash-ash)" title={token.uri}>
-          tokenURI → {token.uri}
+          tokenURI → {file}
         </p>
       </div>
     </li>
@@ -182,14 +281,37 @@ function NftCard({ token }: { token: Token }) {
 function MintTile({ address, isOwner, nextId }: { address: Address; isOwner: boolean; nextId: bigint }) {
   const { send, account } = useWallet();
   const [to, setTo] = useState("");
-  const [sample, setSample] = useState(0);
+  const [source, setSource] = useState<Source>(isLocal ? "0" : "custom");
   const [custom, setCustom] = useState("");
-  const toAddr = asAddress(to) ?? (to === "" ? account : undefined);
-  const uri = custom.trim() || `${window.location.origin}${SAMPLES[sample].path}`;
+  const toAddr = to === "" ? account : readAddress(to).address;
+  const sample = SAMPLES.find((s) => s.value === source);
+  const uri = sample ? `${window.location.origin}${sample.path}` : custom.trim();
+  const willRevert = !!account && !isOwner;
+
+  const sourceOptions = [
+    ...SAMPLES.map((s) => ({
+      value: s.value as Source,
+      label: s.label,
+      media: (
+        <span className="block aspect-square">
+          <MetaThumb uri={`${window.location.origin}${s.path}`} alt="" />
+        </span>
+      ),
+    })),
+    {
+      value: "custom" as Source,
+      label: "URI sendiri",
+      media: (
+        <span className="flex aspect-square items-center justify-center bg-(--dash-tint) text-(--dash-ash)">
+          <LinkIcon className="size-6" aria-hidden />
+        </span>
+      ),
+    },
+  ];
 
   return (
-    <Tile title="Mint (khusus owner)">
-      {account && !isOwner ? (
+    <Tile title="Mint (khusus owner)" className="lg:col-span-2 lg:row-span-2">
+      {willRevert ? (
         <div className="mb-3">
           <Notice tone="warn">
             Akun ini bukan owner contract, jadi <Code>safeMint</Code> akan ditolak (<Code>onlyOwner</Code>). Silakan dicoba.
@@ -197,50 +319,102 @@ function MintTile({ address, isOwner, nextId }: { address: Address; isOwner: boo
         </div>
       ) : null}
       <TxForm
-        submitLabel={`Mint #${nextId}`}
-        disabled={!toAddr || !uri}
-        footer={<Code>safeMint(to, uri)</Code>}
+        submitLabel={willRevert ? "Coba mint (akan ditolak)" : `Mint #${nextId}`}
+        tone={willRevert ? "secondary" : "primary"}
+        blocker={firstBlocker([
+          [to !== "" && !toAddr, "Alamat penerima belum valid"],
+          [!uri, "Isi URI metadata"],
+        ])}
+        call="safeMint(to, uri)"
         onSubmit={async () => {
-          if (!toAddr) return;
+          if (!toAddr || !uri) return;
           const ok = await send({ label: `Mint NFT #${nextId} ke ${shortAddress(toAddr)}`, address, abi, functionName: "safeMint", args: [toAddr, uri] });
           if (ok) setCustom("");
         }}
       >
-        <Field label="Penerima" hint="Kosongkan untuk mint ke akunmu sendiri.">
-          {(id) => <TextInput id={id} value={to} onChange={(e) => setTo(e.target.value)} placeholder={account ?? "0x…"} />}
+        <AddressField label="Penerima" value={to} onChange={setTo} emptyIsSelf />
+        <Field group
+          label="Metadata"
+          warn={!isLocal && sample ? "Metadata contoh menunjuk ke localhost: wallet dan marketplace lain tidak bisa membukanya. Pakai URI sendiri." : undefined}
+          hint={!isLocal ? "Di Sepolia, unggah metadata ke IPFS lalu pakai URI sendiri." : undefined}
+        >
+          {(_, a11y) => <ChoiceCards aria-labelledby={a11y.labelId} columns={4} value={source} onChange={setSource} options={sourceOptions} />}
         </Field>
-        <Field label="Metadata contoh" hint={<span className="break-all">URI: {uri}</span>}>
-          {(id) => (
-            <select id={id} className={field} value={sample} onChange={(e) => setSample(Number(e.target.value))} disabled={!!custom.trim()}>
-              {SAMPLES.map((s, i) => (
-                <option key={s.path} value={i}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        <Field label="Atau URI sendiri" hint="Misalnya ipfs://CID/1.json setelah mengunggah ke IPFS.">
-          {(id) => <TextInput id={id} value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="ipfs://…" />}
-        </Field>
+        {source === "custom" ? (
+          <Field label="URI metadata" hint="Misalnya ipfs://CID/1.json setelah mengunggah ke IPFS.">
+            {(id, a11y) => (
+              <TextInput
+                id={id}
+                value={custom}
+                onChange={(e) => setCustom(e.target.value)}
+                placeholder="ipfs://…"
+                aria-describedby={a11y.describedBy}
+                className="font-mono text-[13px]"
+              />
+            )}
+          </Field>
+        ) : null}
+        <p className={`${inset} px-3 py-2 font-mono text-xs break-all`}>
+          <span className="text-(--dash-ash)">tokenURI → </span>
+          {uri || <span className="text-(--dash-ash)">(belum diisi)</span>}
+        </p>
       </TxForm>
     </Tile>
   );
 }
 
+/** Pilih satu NFT dari daftar, atau jelaskan kenapa daftarnya kosong. */
+function TokenPicker({
+  label,
+  tokens,
+  value,
+  onChange,
+  empty,
+  hint,
+}: {
+  label: string;
+  tokens: Token[];
+  value: string | null;
+  onChange: (v: string) => void;
+  empty: ReactNode;
+  hint: (t: Token, name?: string) => string | undefined;
+}) {
+  const options = useTokenOptions(tokens, hint);
+  if (!tokens.length)
+    return (
+      <div className="grid gap-1.5">
+        <p className="text-sm font-semibold text-(--dash-fg)">{label}</p>
+        <div className={`${inset} px-3 py-3 text-sm text-(--dash-ash)`}>{empty}</div>
+      </div>
+    );
+  return (
+    <Field label={label}>
+      {(id, a11y) => (
+        <OptionSelect id={id} aria-labelledby={a11y.labelId} value={value} onValueChange={onChange} options={options} placeholder="Pilih NFT…" />
+      )}
+    </Field>
+  );
+}
+
+const pickToken = (tokens: Token[], id: string | null) => tokens.find((t) => t.id.toString() === id) ?? tokens[0];
+
 function TransferTile({ address, mine }: { address: Address; mine: Token[] }) {
   const { send, account } = useWallet();
-  const [tokenId, setTokenId] = useState("");
+  const [tokenId, setTokenId] = useState<string | null>(null);
   const [to, setTo] = useState("");
-  const toAddr = asAddress(to);
-  const selected = mine.find((t) => t.id.toString() === tokenId) ?? mine[0];
+  const toAddr = readAddress(to).address;
+  const selected = pickToken(mine, tokenId);
 
   return (
-    <Tile title="Kirim NFT" action={<Send className="size-4 text-(--dash-ash)" aria-hidden />}>
+    <Tile title="Kirim NFT">
       <TxForm
-        submitLabel="Kirim"
-        disabled={!selected || !toAddr}
-        footer={<Code>safeTransferFrom(from, to, id)</Code>}
+        submitLabel={selected ? `Kirim #${selected.id}` : "Kirim"}
+        blocker={firstBlocker([
+          [!selected, "Belum ada NFT untuk dikirim"],
+          [!to, "Isi alamat penerima"],
+          [!toAddr, "Alamat penerima belum valid"],
+        ])}
+        call="safeTransferFrom(from, to, id)"
         onSubmit={async () => {
           if (!selected || !toAddr || !account) return;
           const ok = await send({
@@ -250,152 +424,287 @@ function TransferTile({ address, mine }: { address: Address; mine: Token[] }) {
             functionName: "safeTransferFrom",
             args: [account, toAddr, selected.id],
           });
-          if (ok) setTokenId("");
+          if (ok) setTokenId(null);
         }}
       >
-        <Field label="NFT milikmu" hint={account && !mine.length ? "Kamu belum punya NFT di koleksi ini." : undefined}>
-          {(id) => (
-            <select id={id} className={field} value={selected?.id.toString() ?? ""} onChange={(e) => setTokenId(e.target.value)} disabled={!mine.length}>
-              {mine.map((t) => (
-                <option key={t.id.toString()} value={t.id.toString()}>
-                  Token #{t.id.toString()}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        <Field label="Alamat penerima">{(id) => <TextInput id={id} value={to} onChange={(e) => setTo(e.target.value)} placeholder="0x…" />}</Field>
+        <TokenPicker
+          label="NFT milikmu"
+          tokens={mine}
+          value={selected?.id.toString() ?? null}
+          onChange={setTokenId}
+          hint={(_, name) => name}
+          empty={account ? "Kamu belum punya NFT di koleksi ini. Mint dulu di tile Mint." : "Hubungkan wallet untuk melihat NFT-mu."}
+        />
+        <AddressField label="Alamat penerima" value={to} onChange={setTo} warnSelf />
       </TxForm>
     </Tile>
   );
 }
 
-function ApprovalTile({ address, mine }: { address: Address; mine: Token[] }) {
-  const { send, account, publicClient } = useWallet();
-  const [operator, setOperator] = useState("");
-  const [fromAddr, setFromAddr] = useState("");
-  const [tokenId, setTokenId] = useState("");
-  const [to, setTo] = useState("");
-  const op = asAddress(operator);
-
-  const approvedAll = useRead(
-    async () => (account && op ? publicClient.readContract({ address, abi, functionName: "isApprovedForAll", args: [account, op] }) : undefined),
-    [account, op, address],
-  );
-  const suggestions = useMemo(() => DEV_ACCOUNTS.filter((d) => !sameAddress(d.address, account)), [account]);
-
+function ApprovalTile({ address, tokens, mine }: { address: Address; tokens: Token[]; mine: Token[] }) {
+  const [mode, setMode] = useState<"one" | "all">("one");
   return (
-    <Tile title="Izin NFT (approve)">
-      <div className="grid gap-5">
-        <TxForm
-          submitLabel={approvedAll.data ? "Cabut izin semua" : "Izinkan semua NFT"}
-          secondary
-          disabled={!op}
-          footer={<Code>setApprovalForAll(operator, bool)</Code>}
-          onSubmit={() =>
-            send({
-              label: approvedAll.data ? `Cabut izin operator ${shortAddress(operator)}` : `Izinkan ${shortAddress(operator)} memindahkan SEMUA NFT-mu`,
-              address,
-              abi,
-              functionName: "setApprovalForAll",
-              args: [op!, !approvedAll.data],
-            })
-          }
-        >
-          <Field
-            label="Operator"
-            hint={op && account ? `isApprovedForAll: ${approvedAll.data === undefined ? "…" : approvedAll.data ? "ya" : "tidak"}` : isLocal ? `Contoh: ${suggestions[0]?.label}` : undefined}
-          >
-            {(id) => <TextInput id={id} value={operator} onChange={(e) => setOperator(e.target.value)} placeholder="0x…" />}
-          </Field>
-          {mine.length && op && !approvedAll.data ? (
-            <Notice tone="warn">Izin ini berlaku untuk semua NFT-mu di koleksi ini, termasuk yang nanti kamu terima. Phishing NFT biasanya meminta izin ini.</Notice>
-          ) : null}
-        </TxForm>
-
-        <div className="border-t border-(--dash-line) pt-4">
-          <p className="mb-3 text-sm leading-6 text-(--dash-ash)">Sebagai operator, pindahkan NFT milik orang lain yang sudah memberi izin.</p>
-          <TxForm
-            submitLabel="Pindahkan"
-            secondary
-            disabled={!asAddress(fromAddr) || !asAddress(to) || !/^\d+$/.test(tokenId)}
-            footer={<Code>transferFrom(from, to, id)</Code>}
-            onSubmit={() =>
-              send({
-                label: `transferFrom NFT #${tokenId}`,
-                address,
-                abi,
-                functionName: "transferFrom",
-                args: [asAddress(fromAddr)!, asAddress(to)!, BigInt(tokenId)],
-              })
-            }
-          >
-            <div className="grid grid-cols-[1fr_6rem] gap-3">
-              <Field label="Dari (pemilik)">{(id) => <TextInput id={id} value={fromAddr} onChange={(e) => setFromAddr(e.target.value)} placeholder="0x…" />}</Field>
-              <Field label="ID token">{(id) => <TextInput id={id} value={tokenId} onChange={(e) => setTokenId(e.target.value)} placeholder="0" inputMode="numeric" />}</Field>
-            </div>
-            <Field label="Ke">{(id) => <TextInput id={id} value={to} onChange={(e) => setTo(e.target.value)} placeholder="0x…" />}</Field>
-          </TxForm>
+    <Tile title="Izin NFT (approve)" className="lg:col-span-3">
+      <div className="grid gap-5 lg:grid-cols-2 lg:gap-8">
+        <div className="grid content-start gap-5">
+          <Segmented
+            aria-label="Jenis izin"
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: "one", label: "Satu NFT (approve)" },
+              { value: "all", label: "Semua NFT (operator)" },
+            ]}
+          />
+          {mode === "one" ? <ApproveOne address={address} mine={mine} /> : <ApproveAll address={address} hasNfts={mine.length > 0} />}
+        </div>
+        <div className="border-t border-(--dash-line) pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
+          <OperatorTransfer address={address} tokens={tokens} />
         </div>
       </div>
     </Tile>
   );
 }
 
-type Activity = { key: string; kind: string; block: bigint; from: Address; to: Address; detail: string };
+function ApproveOne({ address, mine }: { address: Address; mine: Token[] }) {
+  const { send, account, publicClient } = useWallet();
+  const [tokenId, setTokenId] = useState<string | null>(null);
+  const [spender, setSpender] = useState("");
+  const spenderAddr = readAddress(spender).address;
+  const selected = pickToken(mine, tokenId);
+  const id = selected?.id;
+
+  const approved = useRead(
+    async () => (id === undefined ? undefined : { id, who: await publicClient.readContract({ address, abi, functionName: "getApproved", args: [id] }) }),
+    [address, id],
+  );
+  const current = approved.data && approved.data.id === id ? approved.data.who : undefined;
+
+  return (
+    <TxForm
+      submitLabel={selected ? `Beri izin #${selected.id}` : "Beri izin"}
+      blocker={firstBlocker([
+        [!selected, "Belum ada NFT untuk diberi izin"],
+        [!spender, "Isi alamat yang diberi izin"],
+        [!spenderAddr, "Alamat belum valid"],
+      ])}
+      call="approve(to, id)"
+      onSubmit={() =>
+        send({
+          label: `Izinkan ${shortAddress(spenderAddr!)} memindahkan NFT #${selected!.id}`,
+          address,
+          abi,
+          functionName: "approve",
+          args: [spenderAddr!, selected!.id],
+        })
+      }
+    >
+      <p className="text-sm leading-6 text-(--dash-ash)">Izinkan satu alamat memindahkan satu NFT-mu. Izin hilang begitu NFT itu pindah tangan.</p>
+      <TokenPicker
+        label="NFT yang diberi izin"
+        tokens={mine}
+        value={selected?.id.toString() ?? null}
+        onChange={setTokenId}
+        hint={(_, name) => name}
+        empty={account ? "Kamu belum punya NFT di koleksi ini. Mint dulu di tile Mint." : "Hubungkan wallet untuk melihat NFT-mu."}
+      />
+      {selected ? (
+        <p className="flex flex-wrap items-center gap-2 text-sm" aria-live="polite">
+          <span className="text-(--dash-ash)">
+            Izin sekarang (<Code>getApproved</Code>):
+          </span>
+          {current === undefined ? (
+            <StatusPill tone="off">Memeriksa…</StatusPill>
+          ) : sameAddress(current, zeroAddress) ? (
+            <StatusPill tone="off">Belum ada</StatusPill>
+          ) : (
+            <StatusPill tone="ok">{who(current, account)}</StatusPill>
+          )}
+        </p>
+      ) : null}
+      <AddressField label="Diberi izin" value={spender} onChange={setSpender} />
+    </TxForm>
+  );
+}
+
+function ApproveAll({ address, hasNfts }: { address: Address; hasNfts: boolean }) {
+  const { send, account, publicClient } = useWallet();
+  const [operator, setOperator] = useState("");
+  const op = readAddress(operator).address;
+
+  const status = useRead(
+    async () => (account && op ? { op, value: await publicClient.readContract({ address, abi, functionName: "isApprovedForAll", args: [account, op] }) } : undefined),
+    [account, op, address],
+  );
+  const approved = status.data && op && sameAddress(status.data.op, op) ? status.data.value : undefined;
+  const name = op ? who(op, account) : undefined;
+
+  return (
+    <TxForm
+      submitLabel={!name ? "Izinkan operator" : approved ? `Cabut izin ${name}` : `Izinkan ${name}`}
+      tone={approved ? "danger" : "primary"}
+      blocker={firstBlocker([
+        [!operator, "Isi alamat operator"],
+        [!op, "Alamat operator belum valid"],
+        [approved === undefined, "Memeriksa status…"],
+      ])}
+      call={`setApprovalForAll(operator, ${approved ? "false" : "true"})`}
+      onSubmit={() =>
+        send({
+          label: approved ? `Cabut izin operator ${shortAddress(op!)}` : `Izinkan ${shortAddress(op!)} memindahkan SEMUA NFT-mu`,
+          address,
+          abi,
+          functionName: "setApprovalForAll",
+          args: [op!, !approved],
+        })
+      }
+    >
+      <p className="text-sm leading-6 text-(--dash-ash)">Operator boleh memindahkan semua NFT-mu di koleksi ini, sampai izinnya dicabut.</p>
+      <AddressField label="Operator" value={operator} onChange={setOperator} />
+      {op && account ? (
+        <p className="flex flex-wrap items-center gap-2 text-sm" aria-live="polite">
+          <span className="text-(--dash-ash)">
+            Status (<Code>isApprovedForAll</Code>):
+          </span>
+          {approved === undefined ? (
+            <StatusPill tone="off">Memeriksa…</StatusPill>
+          ) : approved ? (
+            <StatusPill tone="ok">Diizinkan</StatusPill>
+          ) : (
+            <StatusPill tone="off">Tidak diizinkan</StatusPill>
+          )}
+        </p>
+      ) : null}
+      {hasNfts && op && approved === false ? (
+        <Notice tone="warn">Izin ini berlaku untuk semua NFT-mu di koleksi ini, termasuk yang nanti kamu terima. Phishing NFT biasanya meminta izin ini.</Notice>
+      ) : null}
+    </TxForm>
+  );
+}
+
+function OperatorTransfer({ address, tokens }: { address: Address; tokens: Token[] }) {
+  const { send, account, publicClient } = useWallet();
+  const [tokenId, setTokenId] = useState<string | null>(null);
+  const [to, setTo] = useState("");
+  const toAddr = readAddress(to).address;
+  const others = tokens.filter((t) => !sameAddress(t.owner, account));
+  const selected = pickToken(others, tokenId);
+  const id = selected?.id;
+  const owner = selected?.owner;
+
+  const permission = useRead(async () => {
+    if (!account || id === undefined || !owner) return undefined;
+    const [all, single] = await Promise.all([
+      publicClient.readContract({ address, abi, functionName: "isApprovedForAll", args: [owner, account] }),
+      publicClient.readContract({ address, abi, functionName: "getApproved", args: [id] }),
+    ]);
+    return { id, account, allowed: all || sameAddress(single, account) };
+  }, [address, account, id, owner]);
+  const allowed = permission.data && permission.data.id === id && sameAddress(permission.data.account, account) ? permission.data.allowed : undefined;
+
+  return (
+    <TxForm
+      submitLabel="Pindahkan sebagai operator"
+      tone="secondary"
+      blocker={firstBlocker([
+        [!selected, "Belum ada NFT milik akun lain"],
+        [!to, "Isi alamat tujuan"],
+        [!toAddr, "Alamat tujuan belum valid"],
+      ])}
+      call="transferFrom(from, to, id)"
+      onSubmit={() =>
+        send({
+          label: `transferFrom NFT #${selected!.id} ke ${shortAddress(toAddr!)}`,
+          address,
+          abi,
+          functionName: "transferFrom",
+          args: [selected!.owner, toAddr!, selected!.id],
+        })
+      }
+    >
+      <p className="text-sm leading-6 text-(--dash-ash)">Pakai izin: pindahkan NFT milik orang lain yang sudah memberi izin ke akunmu.</p>
+      <TokenPicker
+        label="NFT milik orang lain"
+        tokens={others}
+        value={selected?.id.toString() ?? null}
+        onChange={setTokenId}
+        hint={(t, name) => `pemilik: ${who(t.owner, account)}${name ? ` · ${name}` : ""}`}
+        empty="Belum ada NFT milik akun lain."
+      />
+      {selected && account ? (
+        <p className="flex flex-wrap items-center gap-2 text-sm" aria-live="polite">
+          {allowed === undefined ? (
+            <StatusPill tone="off">Memeriksa izin…</StatusPill>
+          ) : allowed ? (
+            <StatusPill tone="ok">Kamu boleh memindahkan</StatusPill>
+          ) : (
+            <StatusPill tone="warn">Belum diizinkan: akan ditolak (ERC721InsufficientApproval)</StatusPill>
+          )}
+        </p>
+      ) : null}
+      <AddressField label="Alamat tujuan" value={to} onChange={setTo} />
+    </TxForm>
+  );
+}
 
 function ActivityTile({ address }: { address: Address }) {
   const { publicClient, account } = useWallet();
-  const activity = useRead<Activity[]>(async () => {
+  const label = (a: Address) => (sameAddress(a, zeroAddress) ? "0x0 (mint)" : sameAddress(a, account) ? "kamu" : who(a, account));
+
+  const activity = useRead<EventRow[]>(async () => {
     const [transfers, approvals, operators] = await Promise.all([
       publicClient.getContractEvents({ address, abi, eventName: "Transfer", fromBlock }),
       publicClient.getContractEvents({ address, abi, eventName: "Approval", fromBlock }),
       publicClient.getContractEvents({ address, abi, eventName: "ApprovalForAll", fromBlock }),
     ]);
-    const rows: Activity[] = [
-      ...transfers.map((l) => ({ key: `${l.transactionHash}-${l.logIndex}`, kind: "Transfer", block: l.blockNumber, from: l.args.from!, to: l.args.to!, detail: `#${l.args.tokenId}` })),
-      ...approvals.map((l) => ({ key: `${l.transactionHash}-${l.logIndex}`, kind: "Approval", block: l.blockNumber, from: l.args.owner!, to: l.args.approved!, detail: `#${l.args.tokenId}` })),
-      ...operators.map((l) => ({ key: `${l.transactionHash}-${l.logIndex}`, kind: "ApprovalForAll", block: l.blockNumber, from: l.args.owner!, to: l.args.operator!, detail: l.args.approved ? "diizinkan" : "dicabut" })),
+    const entries: (EventRow & { logIndex: number })[] = [
+      ...transfers.map((l) => ({
+        logIndex: l.logIndex,
+        key: `${l.transactionHash}-${l.logIndex}`,
+        kind: "Transfer",
+        block: l.blockNumber,
+        from: label(l.args.from!),
+        to: label(l.args.to!),
+        detail: `#${l.args.tokenId}`,
+      })),
+      ...approvals.map((l) => ({
+        logIndex: l.logIndex,
+        key: `${l.transactionHash}-${l.logIndex}`,
+        kind: "Approval",
+        tone: "signal" as const,
+        block: l.blockNumber,
+        from: label(l.args.owner!),
+        to: label(l.args.approved!),
+        detail: `#${l.args.tokenId}`,
+      })),
+      ...operators.map((l) => ({
+        logIndex: l.logIndex,
+        key: `${l.transactionHash}-${l.logIndex}`,
+        kind: "ApprovalForAll",
+        tone: "signal" as const,
+        block: l.blockNumber,
+        from: label(l.args.owner!),
+        to: label(l.args.operator!),
+        detail: l.args.approved ? "diizinkan" : "dicabut",
+      })),
     ];
-    return rows.sort((a, b) => Number(b.block - a.block)).slice(0, 12);
-  }, [address]);
-
-  const zero = "0x0000000000000000000000000000000000000000";
-  const label = (a: Address) => (a === zero ? "0x0 (mint)" : sameAddress(a, account) ? "kamu" : shortAddress(a));
+    // Terbaru di atas: urut blok, lalu urutan log di dalam blok yang sama.
+    return entries
+      .sort((a, b) => Number(b.block - a.block) || b.logIndex - a.logIndex)
+      .slice(0, 12)
+      .map(({ logIndex: _, ...row }) => row);
+  }, [address, account]);
 
   return (
-    <Tile title="Riwayat event" className="lg:col-span-3">
-      {activity.data?.length ? (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[36rem] text-left text-sm">
-            <thead className="text-xs text-(--dash-ash)">
-              <tr className="border-b border-(--dash-line)">
-                <th className="py-2 pr-4 font-semibold">Blok</th>
-                <th className="py-2 pr-4 font-semibold">Event</th>
-                <th className="py-2 pr-4 font-semibold">Dari / owner</th>
-                <th className="py-2 pr-4 font-semibold">Ke / operator</th>
-                <th className="py-2 text-right font-semibold">Token</th>
-              </tr>
-            </thead>
-            <tbody>
-              {activity.data.map((r) => (
-                <tr key={r.key} className="border-b border-(--dash-line) last:border-0">
-                  <td className="py-2.5 pr-4 font-mono text-xs text-(--dash-ash)">{r.block.toString()}</td>
-                  <td className="py-2.5 pr-4">
-                    <span className={`font-semibold ${r.kind === "Transfer" ? "" : "text-(--signal-ink)"}`}>{r.kind}</span>
-                  </td>
-                  <td className="py-2.5 pr-4 font-mono text-xs">{label(r.from)}</td>
-                  <td className="py-2.5 pr-4 font-mono text-xs">{label(r.to)}</td>
-                  <td className="py-2.5 text-right font-mono text-xs">{r.detail}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <p className="text-sm text-(--dash-ash)">{activity.error ?? (activity.loading ? "Membaca event…" : "Belum ada event.")}</p>
-      )}
-      <p className="mt-3 text-xs text-(--dash-ash)">Dibaca dari log contract mulai blok {fromBlock.toString()}.</p>
+    <Tile title="Riwayat event" className="lg:col-span-2">
+      <EventLog
+        rows={activity.data}
+        loading={activity.loading}
+        error={activity.error}
+        columns={{ from: "Dari / owner", to: "Ke / operator", detail: "Token" }}
+        empty="Belum ada event."
+        footnote={`Dibaca dari log contract mulai blok ${fromBlock.toString()}.`}
+      />
     </Tile>
   );
 }
